@@ -10703,7 +10703,7 @@ JS
         }
         $now=current_time('mysql');
         if($id){
-            $ok=$wpdb->update($this->tables['expenses'],['employee_id'=>$employee_id,'category_id'=>$category,'expense_date'=>$date,'description'=>$description,'amount'=>$amount,'receipt_url'=>$receipt,'status'=>'pending','decision_note'=>null,'decided_by'=>null,'decided_at'=>null,'updated_at'=>$now],['id'=>$id],['%d','%d','%s','%s','%f','%s','%s','%s','%d','%s','%d']);
+            $ok=$wpdb->update($this->tables['expenses'],['employee_id'=>$employee_id,'category_id'=>$category,'expense_date'=>$date,'description'=>$description,'amount'=>$amount,'receipt_url'=>$receipt,'status'=>'pending','decision_note'=>null,'decided_by'=>null,'decided_at'=>null,'updated_at'=>$now],['id'=>$id],['%d','%d','%s','%s','%f','%s','%s','%s','%d','%s','%s']);
             if($ok===false) wp_send_json_error(['message'=>'Could not update expense'],500);
             wp_send_json_success(['message'=>'Expense updated and sent for approval']);
         }
