@@ -4795,7 +4795,9 @@ attendSpaceMonthlyBalances(){
          const punches=this.attendanceEventsFor(emp.id,day,events);
          const m=this.attendanceDayMetrics(emp,day,punches,data.holidays,data.claims);
          if(m.presentDay&&m.lastDirection==='out'&&!m.incompleteBreak){
-           running+=m.netMinutes-Number(m.standardMinutes??this.attendanceScheduledMinutes(emp));
+           const required=Number(m.standardMinutes??this.attendanceScheduledMinutes(emp));
+           const minimum=Number(m.effectiveRequiredMinutes??required);
+           running+=m.netMinutes<minimum?m.netMinutes-minimum:Math.max(0,m.netMinutes-required);
          }
        }
        balances.set(day,running);
