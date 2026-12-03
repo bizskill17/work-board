@@ -10714,11 +10714,14 @@ JS
     public function ajax_expense_delete(){
         $this->verify(); $this->require_manage(); global $wpdb; $id=absint($_POST['id']??0);
         if(!$id) wp_send_json_error(['message'=>'Invalid expense'],422);
-        $row=$wpdb->get_row($wpdb->prepare("SELECT status FROM {$this->tables['expenses']} WHERE id=%d",$id));
+        $row=$wpdb->get_row($wpdb->prepare("SELECT employee_id,status FROM {$this->tables['expenses']} WHERE id=%d",$id));
         if(!$row) wp_send_json_error(['message'=>'Expense not found'],404);
-        if($row->status==='paid') wp_send_json_error(['message'=>'Paid expenses cannot be deleted'],409);
         $ok=$wpdb->delete($this->tables['expenses'],['id'=>$id],['%d']);
         if($ok===false) wp_send_json_error(['message'=>'Could not delete expense'],500);
+        if(in_array($row->status,['approved','paid'],true)){
+            $remaining=(int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$this->tables['expenses']} WHERE employee_id=%d AND status IN ('approved','paid')",(int)$row->employee_id));
+            if(!$remaining) $wpdb->delete($this->tables['expense_payments'],['employee_id'=>(int)$row->employee_id],['%d']);
+        }
         wp_send_json_success(['message'=>'Expense deleted']);
     }
     public function ajax_expense_decide(){
