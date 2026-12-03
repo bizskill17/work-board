@@ -19927,3 +19927,5 @@ body.business-board-blank-app .bb-sidebar .bb-user{
 #bb-content .bb-expense-tabs [data-expense-tab]{cursor:pointer;pointer-events:auto}
 
 .bb-expense-card{width:100%;text-align:left;font:inherit;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}.bb-expense-card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(15,35,66,.12)}.bb-expense-card:focus-visible{outline:3px solid #435ff7;outline-offset:2px}
+
+#bb-expense-payment-form input[type=number]{-moz-appearance:textfield;appearance:textfield}#bb-expense-payment-form input[type=number]::-webkit-inner-spin-button,#bb-expense-payment-form input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
