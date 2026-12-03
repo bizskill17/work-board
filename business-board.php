@@ -141,7 +141,7 @@ final class BizSkill_Business_Board {
             'sync_workspace_from_template','detach_workspace_template','workspace_template_diff',
             'save_access','delete_access','pause_recurrence','resume_recurrence','skip_next_occurrence',
             'upload_attachment','delete_attachment','mark_notifications_read','save_notification_settings','test_meta_whatsapp','test_morning_pending_digest','save_site_messaging_settings','wallet_create_recharge','wallet_verify_recharge','get_message_log','save_telegram_settings','test_telegram','save_branding_settings','save_ai_settings','ai_simplify_task_text','ai_generate_workspace','ai_create_workspace','ai_generate_workspace_changes','ai_apply_workspace_changes',
-            'get_report','get_daily_recurring_scoreboard','set_daily_task_approval','universal_search','goal_progress_list','goal_progress_add','goal_progress_update','goal_progress_delete','rollback_template_version','import_workspace_package','toggle_pin_task','toggle_task_focus','send_urgent_reminder','update_task_reminders','duplicate_task','duplicate_note_card','move_work_area','reorder_work_areas','reorder_tasks','move_task_work_area','toggle_subtask','save_entity_assignments','add_task_remark','set_task_status','update_task_field','add_inline_subtask','update_inline_subtask','delete_inline_subtask','reorder_inline_subtasks','get_timesheet_entries','get_timesheet_task_options','save_timesheet_entry','delete_timesheet_entry','get_callspace_entries','save_callspace_entry','delete_callspace_entry','get_docspace_entries','save_docspace_entry','delete_docspace_entry','expense_get','expense_save','expense_decide','expense_pay','expense_category_save','expense_category_delete'
+            'get_report','get_daily_recurring_scoreboard','set_daily_task_approval','universal_search','goal_progress_list','goal_progress_add','goal_progress_update','goal_progress_delete','rollback_template_version','import_workspace_package','toggle_pin_task','toggle_task_focus','send_urgent_reminder','update_task_reminders','duplicate_task','duplicate_note_card','move_work_area','reorder_work_areas','reorder_tasks','move_task_work_area','toggle_subtask','save_entity_assignments','add_task_remark','set_task_status','update_task_field','add_inline_subtask','update_inline_subtask','delete_inline_subtask','reorder_inline_subtasks','get_timesheet_entries','get_timesheet_task_options','save_timesheet_entry','delete_timesheet_entry','get_callspace_entries','save_callspace_entry','delete_callspace_entry','get_docspace_entries','save_docspace_entry','delete_docspace_entry','expense_get','expense_save','expense_decide','expense_pay','expense_category_save','expense_category_delete','expense_delete'
         ] as $a){
             add_action('wp_ajax_bb_'.$a,[$this,'ajax_'.$a]);
         }
@@ -10683,19 +10683,43 @@ JS
     }
     public function ajax_expense_save(){
         $this->verify(); global $wpdb; $emp=$this->current_employee(); $priv=$this->is_privileged_user();
+        $id=absint($_POST['id']??0); $existing=null;
+        if($id){
+            $existing=$wpdb->get_row($wpdb->prepare("SELECT * FROM {$this->tables['expenses']} WHERE id=%d",$id));
+            if(!$existing) wp_send_json_error(['message'=>'Expense not found'],404);
+            if($existing->status==='paid') wp_send_json_error(['message'=>'Paid expenses cannot be edited'],409);
+            if(!$priv && ((int)$existing->user_id!==get_current_user_id() || $existing->status!=='pending')) wp_send_json_error(['message'=>'Only your pending expenses can be edited'],403);
+        }
         $employee_id=$priv?absint($_POST['employee_id']??0):(int)($emp->id??0);
         if(!$employee_id || (!$priv&&!$emp)) wp_send_json_error(['message'=>'Your account is not linked to an employee profile'],422);
         $date=sanitize_text_field(wp_unslash($_POST['expense_date']??'')); $category=absint($_POST['category_id']??0); $amount=round((float)($_POST['amount']??0),2); $description=trim(sanitize_textarea_field(wp_unslash($_POST['description']??'')));
         if(!preg_match('/^\d{4}-\d{2}-\d{2}$/',$date)||!$category||$amount<=0||$description==='') wp_send_json_error(['message'=>'Enter date, category, purpose, and a valid amount'],422);
         if(!$wpdb->get_var($wpdb->prepare("SELECT id FROM {$this->tables['expense_categories']} WHERE id=%d AND status='active'",$category))) wp_send_json_error(['message'=>'Select an active expense category'],422);
-        $receipt='';
+        $receipt=$existing?(string)$existing->receipt_url:'';
         if(!empty($_FILES['receipt']['name'])){
             $f=$_FILES['receipt']; if((int)$f['size']>5*1024*1024) wp_send_json_error(['message'=>'Receipt must be 5 MB or smaller'],422);
             $type=wp_check_filetype_and_ext($f['tmp_name'],$f['name']); if(!in_array(strtolower((string)($type['ext']??'')),['pdf','jpg','jpeg','png','webp'],true)) wp_send_json_error(['message'=>'Receipt must be a PDF, JPG, PNG, or WebP file'],422);
             require_once ABSPATH.'wp-admin/includes/file.php'; $up=wp_handle_upload($f,['test_form'=>false,'mimes'=>['pdf'=>'application/pdf','jpg|jpeg'=>'image/jpeg','png'=>'image/png','webp'=>'image/webp']]); if(!empty($up['error'])) wp_send_json_error(['message'=>'Receipt upload failed: '.$up['error']],422); $receipt=esc_url_raw($up['url']);
         }
-        $now=current_time('mysql'); $ok=$wpdb->insert($this->tables['expenses'],['employee_id'=>$employee_id,'user_id'=>get_current_user_id(),'category_id'=>$category,'expense_date'=>$date,'description'=>$description,'amount'=>$amount,'receipt_url'=>$receipt,'status'=>'pending','created_at'=>$now,'updated_at'=>$now],['%d','%d','%d','%s','%s','%f','%s','%s','%s','%s']);
-        if(!$ok) wp_send_json_error(['message'=>'Could not save expense'],500); wp_send_json_success(['message'=>'Expense submitted for approval']);
+        $now=current_time('mysql');
+        if($id){
+            $ok=$wpdb->update($this->tables['expenses'],['employee_id'=>$employee_id,'category_id'=>$category,'expense_date'=>$date,'description'=>$description,'amount'=>$amount,'receipt_url'=>$receipt,'status'=>'pending','decision_note'=>null,'decided_by'=>null,'decided_at'=>null,'updated_at'=>$now],['id'=>$id],['%d','%d','%s','%s','%f','%s','%s','%s','%d','%s','%d']);
+            if($ok===false) wp_send_json_error(['message'=>'Could not update expense'],500);
+            wp_send_json_success(['message'=>'Expense updated and sent for approval']);
+        }
+        $ok=$wpdb->insert($this->tables['expenses'],['employee_id'=>$employee_id,'user_id'=>get_current_user_id(),'category_id'=>$category,'expense_date'=>$date,'description'=>$description,'amount'=>$amount,'receipt_url'=>$receipt,'status'=>'pending','created_at'=>$now,'updated_at'=>$now],['%d','%d','%d','%s','%s','%f','%s','%s','%s','%s']);
+        if(!$ok) wp_send_json_error(['message'=>'Could not save expense'],500);
+        wp_send_json_success(['message'=>'Expense submitted for approval']);
+    }
+    public function ajax_expense_delete(){
+        $this->verify(); $this->require_manage(); global $wpdb; $id=absint($_POST['id']??0);
+        if(!$id) wp_send_json_error(['message'=>'Invalid expense'],422);
+        $row=$wpdb->get_row($wpdb->prepare("SELECT status FROM {$this->tables['expenses']} WHERE id=%d",$id));
+        if(!$row) wp_send_json_error(['message'=>'Expense not found'],404);
+        if($row->status==='paid') wp_send_json_error(['message'=>'Paid expenses cannot be deleted'],409);
+        $ok=$wpdb->delete($this->tables['expenses'],['id'=>$id],['%d']);
+        if($ok===false) wp_send_json_error(['message'=>'Could not delete expense'],500);
+        wp_send_json_success(['message'=>'Expense deleted']);
     }
     public function ajax_expense_decide(){
         $this->verify(); $this->require_manage(); global $wpdb; $id=absint($_POST['id']??0); $decision=sanitize_key($_POST['decision']??''); $note=sanitize_textarea_field(wp_unslash($_POST['note']??''));
