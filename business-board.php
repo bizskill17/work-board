@@ -10713,8 +10713,26 @@ JS
         wp_send_json_success(['message'=>'Payment recorded']);
     }
     public function ajax_expense_category_save(){
-        $this->verify(); $this->require_manage(); global $wpdb; $name=trim(sanitize_text_field(wp_unslash($_POST['name']??''))); if($name==='') wp_send_json_error(['message'=>'Enter a category name'],422);
-        $id=absint($_POST['id']??0); if($id)$ok=$wpdb->update($this->tables['expense_categories'],['name'=>$name],['id'=>$id],['%s'],['%d']); else $ok=$wpdb->insert($this->tables['expense_categories'],['name'=>$name,'status'=>'active','created_at'=>current_time('mysql')],['%s','%s','%s']); if($ok===false)wp_send_json_error(['message'=>'Category already exists or could not be saved'],409); wp_send_json_success(['message'=>'Category saved']);
+        $this->verify(); $this->require_manage(); global $wpdb;
+        $name=trim(sanitize_text_field(wp_unslash($_POST['name']??'')));
+        if($name==='') wp_send_json_error(['message'=>'Enter a category name'],422);
+        $table=$this->tables['expense_categories'];
+        $id=absint($_POST['id']??0);
+        if($id){
+            $ok=$wpdb->update($table,['name'=>$name,'status'=>'active'],['id'=>$id],['%s','%s'],['%d']);
+        }else{
+            // A category can be hidden after being deactivated. Re-enable it instead
+            // of failing the unique name constraint when an admin adds it again.
+            $existing=$wpdb->get_row($wpdb->prepare("SELECT id FROM {$table} WHERE name=%s LIMIT 1",$name),ARRAY_A);
+            if($existing){
+                $id=(int)$existing['id'];
+                $ok=$wpdb->update($table,['name'=>$name,'status'=>'active'],['id'=>$id],['%s','%s'],['%d']);
+            }else{
+                $ok=$wpdb->insert($table,['name'=>$name,'status'=>'active','created_at'=>current_time('mysql')],['%s','%s','%s']);
+            }
+        }
+        if($ok===false) wp_send_json_error(['message'=>'Could not save category: '.($wpdb->last_error?:'database error')],409);
+        wp_send_json_success(['message'=>'Category saved']);
     }
     public function ajax_expense_category_delete(){
         $this->verify(); $this->require_manage(); global $wpdb; $id=absint($_POST['id']??0); if(!$id)wp_send_json_error(['message'=>'Invalid category'],422); $wpdb->update($this->tables['expense_categories'],['status'=>'inactive'],['id'=>$id],['%s'],['%d']); wp_send_json_success(['message'=>'Category removed']);
