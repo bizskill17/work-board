@@ -2,14 +2,14 @@
 /**
  * Plugin Name: Workboard
  * Description: Industry-neutral operational task management with Workspaces, Work Areas, user-based sharing, recurring tasks, overdue tracking and scoreboards.
- * Version: 4.18.200
+ * Version: 4.18.201
  * Author: BizSkill
  * Text Domain: business-board
  */
 if (!defined('ABSPATH')) exit;
 
 final class BizSkill_Business_Board {
-    const VERSION = '4.18.200';
+    const VERSION = '4.18.201';
     // Full dbDelta schema version. Small later columns use targeted ensure_* migrations.
     const DB_VERSION = '4.15.31';
     private static $instance = null;
@@ -65,6 +65,9 @@ final class BizSkill_Business_Board {
             'workspace_access' => $wpdb->prefix.'bb_workspace_access',
             'activity' => $wpdb->prefix.'bb_activity_log',
             'timesheet' => $wpdb->prefix.'bb_timesheet_entries',
+            'expenses' => $wpdb->prefix.'bb_expenses',
+            'expense_categories' => $wpdb->prefix.'bb_expense_categories',
+            'expense_payments' => $wpdb->prefix.'bb_expense_payments',
             'callspace' => $wpdb->prefix.'bb_callspace_entries',
             'callspace_tasks' => $wpdb->prefix.'bb_callspace_tasks',
             'docspace' => $wpdb->prefix.'bb_docspace_entries',
@@ -138,7 +141,7 @@ final class BizSkill_Business_Board {
             'sync_workspace_from_template','detach_workspace_template','workspace_template_diff',
             'save_access','delete_access','pause_recurrence','resume_recurrence','skip_next_occurrence',
             'upload_attachment','delete_attachment','mark_notifications_read','save_notification_settings','test_meta_whatsapp','test_morning_pending_digest','save_site_messaging_settings','wallet_create_recharge','wallet_verify_recharge','get_message_log','save_telegram_settings','test_telegram','save_branding_settings','save_ai_settings','ai_simplify_task_text','ai_generate_workspace','ai_create_workspace','ai_generate_workspace_changes','ai_apply_workspace_changes',
-            'get_report','get_daily_recurring_scoreboard','set_daily_task_approval','universal_search','goal_progress_list','goal_progress_add','goal_progress_update','goal_progress_delete','rollback_template_version','import_workspace_package','toggle_pin_task','toggle_task_focus','send_urgent_reminder','update_task_reminders','duplicate_task','duplicate_note_card','move_work_area','reorder_work_areas','reorder_tasks','move_task_work_area','toggle_subtask','save_entity_assignments','add_task_remark','set_task_status','update_task_field','add_inline_subtask','update_inline_subtask','delete_inline_subtask','reorder_inline_subtasks','get_timesheet_entries','get_timesheet_task_options','save_timesheet_entry','delete_timesheet_entry','get_callspace_entries','save_callspace_entry','delete_callspace_entry','get_docspace_entries','save_docspace_entry','delete_docspace_entry'
+            'get_report','get_daily_recurring_scoreboard','set_daily_task_approval','universal_search','goal_progress_list','goal_progress_add','goal_progress_update','goal_progress_delete','rollback_template_version','import_workspace_package','toggle_pin_task','toggle_task_focus','send_urgent_reminder','update_task_reminders','duplicate_task','duplicate_note_card','move_work_area','reorder_work_areas','reorder_tasks','move_task_work_area','toggle_subtask','save_entity_assignments','add_task_remark','set_task_status','update_task_field','add_inline_subtask','update_inline_subtask','delete_inline_subtask','reorder_inline_subtasks','get_timesheet_entries','get_timesheet_task_options','save_timesheet_entry','delete_timesheet_entry','get_callspace_entries','save_callspace_entry','delete_callspace_entry','get_docspace_entries','save_docspace_entry','delete_docspace_entry','expense_get','expense_save','expense_decide','expense_pay','expense_category_save','expense_category_delete'
         ] as $a){
             add_action('wp_ajax_bb_'.$a,[$this,'ajax_'.$a]);
         }
@@ -429,6 +432,7 @@ final class BizSkill_Business_Board {
             $this->ensure_party_share_schema();
             // v4.16.102: optional Time Sheet module with Daily Activity entries.
             $this->ensure_timesheet_table();
+            $this->ensure_expense_tables();
             // v4.18.0: communication and physical-document registers.
             $this->ensure_callspace_docspace_tables();
             // v4.14.31: Note Areas can optionally declare that Notes require a date.
@@ -1506,6 +1510,7 @@ final class BizSkill_Business_Board {
             'mathspaces'=>'mathspaces',
             'callspace'=>'callspace',
             'docspace'=>'docspace',
+            'expenses'=>'expenses',
         ];
         foreach($view_routes as $slug=>$view){
             add_rewrite_rule('^'.preg_quote($slug,'/').'/?$','index.php?bb_view='.$view,'top');
@@ -1569,6 +1574,7 @@ final class BizSkill_Business_Board {
             'mathspaces'=>'mathspaces',
             'callspace'=>'callspace',
             'docspace'=>'docspace',
+            'expenses'=>'expenses',
         ];
         $view='';
         if(isset($routes[$local])){
@@ -2111,6 +2117,7 @@ JS
                 'mathspaces'=>home_url('/mathspaces/'),
                 'callspace'=>home_url('/callspace/'),
                 'docspace'=>home_url('/docspace/'),
+                'expenses'=>home_url('/expenses/'),
             ],
             'currentRouteUrl'=>$this->is_business_board_frontend()?$this->current_frontend_route_url():$this->frontend_url(),
             'isLoginPage'=>is_page(absint(get_option('bb_login_page_id')))?1:0,
@@ -2355,6 +2362,12 @@ JS
                         </div>
                     </div>
                     <?php endif; ?>
+                    <div class="bb-nav-section is-collapsed" data-nav-section="expenses">
+                        <div class="bb-nav-section-title" role="button" tabindex="0" aria-expanded="false"><span>ExpenseSpace</span><span class="bb-nav-section-caret" aria-hidden="true">⌄</span></div>
+                        <div class="bb-nav-section-items">
+                            <button data-view="expenses"><span class="bb-nav-bullet">•</span>Expense Dashboard</button>
+                        </div>
+                    </div>
                     <div class="bb-nav-section is-collapsed" data-nav-section="masters">
                         <div class="bb-nav-section-title" role="button" tabindex="0" aria-expanded="false"><span>Masters</span><span class="bb-nav-section-caret" aria-hidden="true">⌄</span></div>
                         <div class="bb-nav-section-items">
@@ -10606,6 +10619,105 @@ JS
         if(get_option('bb_show_module_timesheet')===false) update_option('bb_show_module_timesheet',0);
         if(get_option('bb_show_module_callspace')===false) update_option('bb_show_module_callspace',0);
         if(get_option('bb_show_module_docspace')===false) update_option('bb_show_module_docspace',0);
+    }
+
+    private function ensure_expense_tables(){
+        global $wpdb; require_once ABSPATH.'wp-admin/includes/upgrade.php'; $charset=$wpdb->get_charset_collate();
+        dbDelta("CREATE TABLE {$this->tables['expenses']} (
+            id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+            employee_id bigint(20) unsigned NOT NULL,
+            user_id bigint(20) unsigned DEFAULT NULL,
+            category_id bigint(20) unsigned DEFAULT NULL,
+            expense_date date NOT NULL,
+            description text NOT NULL,
+            amount decimal(14,2) NOT NULL DEFAULT 0,
+            receipt_url text DEFAULT NULL,
+            status varchar(20) NOT NULL DEFAULT 'pending',
+            decision_note text DEFAULT NULL,
+            decided_by bigint(20) unsigned DEFAULT NULL,
+            decided_at datetime DEFAULT NULL,
+            created_at datetime NOT NULL,
+            updated_at datetime NOT NULL,
+            PRIMARY KEY (id), KEY employee_status (employee_id,status), KEY status_date (status,expense_date), KEY expense_date (expense_date)
+        ) $charset;");
+        dbDelta("CREATE TABLE {$this->tables['expense_categories']} (
+            id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+            name varchar(150) NOT NULL,
+            status varchar(20) NOT NULL DEFAULT 'active',
+            created_at datetime NOT NULL,
+            PRIMARY KEY (id), UNIQUE KEY name (name), KEY status (status)
+        ) $charset;");
+        dbDelta("CREATE TABLE {$this->tables['expense_payments']} (
+            id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+            employee_id bigint(20) unsigned NOT NULL,
+            amount decimal(14,2) NOT NULL DEFAULT 0,
+            payment_date date NOT NULL,
+            method varchar(50) DEFAULT '',
+            reference varchar(190) DEFAULT '',
+            notes text DEFAULT NULL,
+            paid_by bigint(20) unsigned DEFAULT NULL,
+            created_at datetime NOT NULL,
+            PRIMARY KEY (id), KEY employee_date (employee_id,payment_date)
+        ) $charset;");
+    }
+
+    private function expense_rows($status=''){
+        global $wpdb; $priv=$this->is_privileged_user(); $emp=$this->current_employee(); $where=''; $args=[];
+        if(!$priv){ if(!$emp) return []; $where='WHERE x.employee_id=%d'; $args[]=(int)$emp->id; }
+        if($status==='pending') $where.=($where?' AND ':'WHERE ')."x.status='pending'";
+        elseif($status==='approved') $where.=($where?' AND ':'WHERE ')."x.status='approved'";
+        elseif($status==='paid') $where.=($where?' AND ':'WHERE ')."x.status='paid'";
+        $sql="SELECT x.*,e.name employee_name,c.name category_name,u.display_name decision_name FROM {$this->tables['expenses']} x LEFT JOIN {$this->tables['employees']} e ON e.id=x.employee_id LEFT JOIN {$this->tables['expense_categories']} c ON c.id=x.category_id LEFT JOIN {$wpdb->users} u ON u.ID=x.decided_by $where ORDER BY x.expense_date DESC,x.id DESC";
+        return $args?$wpdb->get_results($wpdb->prepare($sql,...$args),ARRAY_A):$wpdb->get_results($sql,ARRAY_A);
+    }
+    private function expense_can_review(){return $this->is_privileged_user();}
+    public function ajax_expense_get(){
+        $this->verify(); global $wpdb; $priv=$this->is_privileged_user(); $current_emp=$this->current_employee();
+        $rows=$this->expense_rows();
+        foreach($rows as &$r){$r['paid']=(float)$wpdb->get_var($wpdb->prepare("SELECT COALESCE(SUM(amount),0) FROM {$this->tables['expense_payments']} WHERE employee_id=%d",(int)$r['employee_id'])); $r['amount']=(float)$r['amount'];} unset($r);
+        $payments=$wpdb->get_results("SELECT p.*,e.name employee_name,u.display_name payer_name FROM {$this->tables['expense_payments']} p LEFT JOIN {$this->tables['employees']} e ON e.id=p.employee_id LEFT JOIN {$wpdb->users} u ON u.ID=p.paid_by ORDER BY p.payment_date DESC,p.id DESC",ARRAY_A);
+        if(!$priv){$eid=(int)($current_emp->id??0);$payments=array_values(array_filter($payments,function($p)use($eid){return (int)$p['employee_id']===$eid;}));}
+        $categories=$wpdb->get_results("SELECT id,name FROM {$this->tables['expense_categories']} WHERE status='active' ORDER BY name",ARRAY_A);
+        $employees=$priv?$wpdb->get_results("SELECT id,name FROM {$this->tables['employees']} WHERE status='active' ORDER BY name",ARRAY_A):[];
+        wp_send_json_success(['expenses'=>$rows,'payments'=>$payments,'categories'=>$categories,'employees'=>$employees,'privileged'=>$priv?1:0,'employeeId'=>(int)($current_emp->id??0)]);
+    }
+    public function ajax_expense_save(){
+        $this->verify(); global $wpdb; $emp=$this->current_employee(); $priv=$this->is_privileged_user();
+        $employee_id=$priv?absint($_POST['employee_id']??0):(int)($emp->id??0);
+        if(!$employee_id || (!$priv&&!$emp)) wp_send_json_error(['message'=>'Your account is not linked to an employee profile'],422);
+        $date=sanitize_text_field(wp_unslash($_POST['expense_date']??'')); $category=absint($_POST['category_id']??0); $amount=round((float)($_POST['amount']??0),2); $description=trim(sanitize_textarea_field(wp_unslash($_POST['description']??'')));
+        if(!preg_match('/^\d{4}-\d{2}-\d{2}$/',$date)||!$category||$amount<=0||$description==='') wp_send_json_error(['message'=>'Enter date, category, purpose, and a valid amount'],422);
+        if(!$wpdb->get_var($wpdb->prepare("SELECT id FROM {$this->tables['expense_categories']} WHERE id=%d AND status='active'",$category))) wp_send_json_error(['message'=>'Select an active expense category'],422);
+        $receipt='';
+        if(!empty($_FILES['receipt']['name'])){
+            $f=$_FILES['receipt']; if((int)$f['size']>5*1024*1024) wp_send_json_error(['message'=>'Receipt must be 5 MB or smaller'],422);
+            $type=wp_check_filetype_and_ext($f['tmp_name'],$f['name']); if(!in_array(strtolower((string)($type['ext']??'')),['pdf','jpg','jpeg','png','webp'],true)) wp_send_json_error(['message'=>'Receipt must be a PDF, JPG, PNG, or WebP file'],422);
+            require_once ABSPATH.'wp-admin/includes/file.php'; $up=wp_handle_upload($f,['test_form'=>false,'mimes'=>['pdf'=>'application/pdf','jpg|jpeg'=>'image/jpeg','png'=>'image/png','webp'=>'image/webp']]); if(!empty($up['error'])) wp_send_json_error(['message'=>'Receipt upload failed: '.$up['error']],422); $receipt=esc_url_raw($up['url']);
+        }
+        $now=current_time('mysql'); $ok=$wpdb->insert($this->tables['expenses'],['employee_id'=>$employee_id,'user_id'=>get_current_user_id(),'category_id'=>$category,'expense_date'=>$date,'description'=>$description,'amount'=>$amount,'receipt_url'=>$receipt,'status'=>'pending','created_at'=>$now,'updated_at'=>$now],['%d','%d','%d','%s','%s','%f','%s','%s','%s','%s']);
+        if(!$ok) wp_send_json_error(['message'=>'Could not save expense'],500); wp_send_json_success(['message'=>'Expense submitted for approval']);
+    }
+    public function ajax_expense_decide(){
+        $this->verify(); $this->require_manage(); global $wpdb; $id=absint($_POST['id']??0); $decision=sanitize_key($_POST['decision']??''); $note=sanitize_textarea_field(wp_unslash($_POST['note']??''));
+        if(!$id||!in_array($decision,['approved','rejected'],true)) wp_send_json_error(['message'=>'Invalid approval decision'],422);
+        $r=$wpdb->get_row($wpdb->prepare("SELECT status FROM {$this->tables['expenses']} WHERE id=%d",$id)); if(!$r||$r->status!=='pending') wp_send_json_error(['message'=>'This expense is no longer awaiting approval'],409);
+        $wpdb->update($this->tables['expenses'],['status'=>$decision,'decision_note'=>$note,'decided_by'=>get_current_user_id(),'decided_at'=>current_time('mysql'),'updated_at'=>current_time('mysql')],['id'=>$id],['%s','%s','%d','%s','%s'],['%d']); wp_send_json_success(['message'=>$decision==='approved'?'Expense approved':'Expense rejected']);
+    }
+    public function ajax_expense_pay(){
+        $this->verify(); $this->require_manage(); global $wpdb; $employee_id=absint($_POST['employee_id']??0); $amount=round((float)($_POST['amount']??0),2); $date=sanitize_text_field($_POST['payment_date']??current_time('Y-m-d')); $method=sanitize_text_field($_POST['method']??''); $reference=sanitize_text_field($_POST['reference']??'');
+        if(!$employee_id||$amount<=0) wp_send_json_error(['message'=>'Select an employee and enter a payment amount'],422);
+        $due=(float)$wpdb->get_var($wpdb->prepare("SELECT COALESCE(SUM(amount),0) FROM {$this->tables['expenses']} WHERE employee_id=%d AND status IN ('approved','paid')",$employee_id)); $paid=(float)$wpdb->get_var($wpdb->prepare("SELECT COALESCE(SUM(amount),0) FROM {$this->tables['expense_payments']} WHERE employee_id=%d",$employee_id));
+        if($amount>max(0,$due-$paid)+0.001) wp_send_json_error(['message'=>'Payment exceeds this employee’s approved outstanding balance'],422);
+        $wpdb->insert($this->tables['expense_payments'],['employee_id'=>$employee_id,'amount'=>$amount,'payment_date'=>$date,'method'=>$method,'reference'=>$reference,'notes'=>sanitize_textarea_field($_POST['notes']??''),'paid_by'=>get_current_user_id(),'created_at'=>current_time('mysql')]);
+        $left=$due-$paid-$amount; if($left<=0.009) $wpdb->update($this->tables['expenses'],['status'=>'paid','updated_at'=>current_time('mysql')],['employee_id'=>$employee_id,'status'=>'approved'],['%s','%s'],['%d','%s']);
+        wp_send_json_success(['message'=>'Payment recorded']);
+    }
+    public function ajax_expense_category_save(){
+        $this->verify(); $this->require_manage(); global $wpdb; $name=trim(sanitize_text_field(wp_unslash($_POST['name']??''))); if($name==='') wp_send_json_error(['message'=>'Enter a category name'],422);
+        $id=absint($_POST['id']??0); if($id)$ok=$wpdb->update($this->tables['expense_categories'],['name'=>$name],['id'=>$id],['%s'],['%d']); else $ok=$wpdb->insert($this->tables['expense_categories'],['name'=>$name,'status'=>'active','created_at'=>current_time('mysql')],['%s','%s','%s']); if($ok===false)wp_send_json_error(['message'=>'Category already exists or could not be saved'],409); wp_send_json_success(['message'=>'Category saved']);
+    }
+    public function ajax_expense_category_delete(){
+        $this->verify(); $this->require_manage(); global $wpdb; $id=absint($_POST['id']??0); if(!$id)wp_send_json_error(['message'=>'Invalid category'],422); $wpdb->update($this->tables['expense_categories'],['status'=>'inactive'],['id'=>$id],['%s'],['%d']); wp_send_json_success(['message'=>'Category removed']);
     }
 
     private function parse_timesheet_minutes($raw){
