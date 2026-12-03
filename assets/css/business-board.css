@@ -19957,3 +19957,22 @@ body.business-board-blank-app .bb-sidebar .bb-user{
   .bb-holiday-readonly-table tbody td:first-child{background:#f3f5ff;color:#3847a8;font-weight:700;border-right:1px solid #e5e9f2!important}
   .bb-holiday-readonly-table tbody td:nth-child(2){color:#17233b;font-weight:700}
 }
+
+
+/* Match sidebar footer to the approved stacked account / Log Off layout. */
+.bb-sidebar .bb-user{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  justify-content:flex-end!important;
+  gap:9px!important;
+  min-height:94px!important;
+  padding:12px 8px 10px!important;
+}
+.bb-sidebar .bb-user>div:first-child{display:block!important;width:100%;max-width:100%;min-width:0;overflow:visible!important}
+.bb-sidebar .bb-user strong{max-width:100%;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;font-size:11px!important;line-height:1.25}
+.bb-sidebar .bb-user small{line-height:1.25}
+.bb-sidebar .bb-user .bb-logout-btn{display:flex!important;align-self:stretch!important;justify-self:stretch!important;width:100%!important;min-width:0!important;height:40px!important;margin:0!important;padding:0 12px!important;box-sizing:border-box!important}
+.bb-sidebar-collapsed .bb-user{align-items:center!important;min-height:58px!important;padding:9px 4px!important}
+.bb-sidebar-collapsed .bb-user>div:first-child{display:none!important}
+.bb-sidebar-collapsed .bb-user .bb-logout-btn{align-self:center!important;width:38px!important;min-width:38px!important;height:38px!important;padding:0!important}
