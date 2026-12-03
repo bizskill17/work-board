@@ -19671,3 +19671,31 @@ html body #bb-modal.open:has(.bb-dsb-done-modal) #bb-modal-content{
   overflow:visible!important;
   table-layout:auto!important;
 }
+
+
+/* Keep Daily Scoreboard columns scrollable and expose the scrollbar on phones. */
+@media(max-width:760px){
+  #bb-content .bb-dsb-page .bb-table-wrap{
+    display:block!important;
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    overflow-x:auto!important;
+    overflow-y:hidden!important;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior-x:contain;
+    scrollbar-width:thin;
+    scrollbar-color:#94a3b8 #e2e8f0;
+  }
+  #bb-content .bb-dsb-page .bb-dsb-table{
+    display:table!important;
+    width:100%!important;
+    min-width:720px!important;
+    max-width:none!important;
+    overflow:visible!important;
+    table-layout:auto!important;
+  }
+  #bb-content .bb-dsb-page .bb-table-wrap::-webkit-scrollbar{height:8px;display:block!important}
+  #bb-content .bb-dsb-page .bb-table-wrap::-webkit-scrollbar-track{background:#e2e8f0;border-radius:8px}
+  #bb-content .bb-dsb-page .bb-table-wrap::-webkit-scrollbar-thumb{background:#94a3b8;border-radius:8px}
+}
