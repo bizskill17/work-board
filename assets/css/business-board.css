@@ -19885,3 +19885,23 @@ html body #bb-modal.open:has(.bb-dsb-done-modal) #bb-modal-content{
   #bb-content .bb-attendspace .bb-table-wrap::-webkit-scrollbar-thumb,
   #bb-content .bb-employee-attendspace .bb-table-wrap::-webkit-scrollbar-thumb{background:#94a3b8;border-radius:8px}
 }
+
+
+/* Keep the sidebar account and Log Off controls fully inside the viewport. */
+body.business-board-blank-app .bb-sidebar{
+  height:100dvh!important;
+  max-height:100dvh!important;
+  min-height:0!important;
+  overflow:hidden!important;
+}
+body.business-board-blank-app .bb-sidebar .bb-nav-sectioned{
+  flex:1 1 0!important;
+  min-height:0!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+}
+body.business-board-blank-app .bb-sidebar .bb-user{
+  flex:0 0 auto!important;
+  margin-top:auto!important;
+  padding-bottom:max(10px,env(safe-area-inset-bottom))!important;
+}
