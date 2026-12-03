@@ -19914,16 +19914,6 @@ body.business-board-blank-app .bb-sidebar .bb-user{
 #bb-expense-form .bb-expense-receipt::file-selector-button{height:34px;margin:0 10px 0 0;vertical-align:middle}
 
 
-/* Fit the Monthly Sheet on desktop without horizontal scrolling. */
-@media(min-width:761px){
-  #bb-content .bb-monthly-att-table{width:100%!important;min-width:0!important;max-width:100%!important;table-layout:fixed!important}
-  #bb-content .bb-monthly-att-table th,#bb-content .bb-monthly-att-table td{padding:8px 5px!important;font-size:11px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
-  #bb-content .bb-monthly-att-table th{padding:9px 4px!important;font-size:10px;line-height:1.1;white-space:nowrap;word-break:keep-all;overflow-wrap:normal;letter-spacing:-.15px}
-  #bb-content .bb-monthly-att-table th:first-child,#bb-content .bb-monthly-att-table td:first-child{width:14%;min-width:0!important}
-  #bb-content .bb-monthly-att-table th:nth-child(2),#bb-content .bb-monthly-att-table td:nth-child(2),#bb-content .bb-monthly-att-table th:nth-child(3),#bb-content .bb-monthly-att-table td:nth-child(3){width:9%;min-width:0!important}
-  #bb-content .bb-monthly-att-table th:nth-child(n+4),#bb-content .bb-monthly-att-table td:nth-child(n+4){min-width:0!important}
-  #bb-content .bb-att-report-page:has(.bb-monthly-att-table) .bb-table-wrap{overflow-x:hidden!important}
-}
 
 #bb-content .bb-expense-tabs [data-expense-tab]{cursor:pointer;pointer-events:auto}
 
