@@ -19922,3 +19922,25 @@ body.business-board-blank-app .bb-sidebar .bb-user{
 #bb-expense-payment-form input[type=number]{-moz-appearance:textfield;appearance:textfield}#bb-expense-payment-form input[type=number]::-webkit-inner-spin-button,#bb-expense-payment-form input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 
 .bb-expense-actions{display:flex;align-items:center;gap:7px;white-space:nowrap}.bb-expense-action-btn{width:34px;height:34px;display:inline-grid;place-items:center;padding:0;border:1px solid var(--bb-border);border-radius:8px;background:#fff;color:#344054;cursor:pointer}.bb-expense-action-btn svg{width:16px;height:16px;fill:currentColor}.bb-expense-action-btn:hover{background:#eef2ff;border-color:#c7d2fe;color:#3730a3}.bb-expense-action-btn.danger{color:#dc2626;border-color:#fecaca}.bb-expense-action-btn.danger:hover{background:#fff1f2;border-color:#fda4af}
+
+
+/* Align the sidebar identity and Log Off control as a compact footer row. */
+.bb-sidebar .bb-user{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) auto!important;
+  align-items:center!important;
+  gap:10px!important;
+  width:100%;
+  min-height:68px;
+  box-sizing:border-box;
+  padding:12px 8px max(12px,env(safe-area-inset-bottom))!important;
+  margin-top:auto!important;
+}
+.bb-sidebar .bb-user>div:first-child{min-width:0;overflow:hidden}
+.bb-sidebar .bb-user strong{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}
+.bb-sidebar .bb-user small{display:block;line-height:1.25}
+.bb-sidebar .bb-logout-btn{justify-self:end;align-self:center;margin:0!important;min-width:94px!important;height:38px!important;padding:0 12px!important}
+.bb-sidebar-collapsed .bb-user{grid-template-columns:1fr!important;justify-items:center!important}
+.bb-sidebar-collapsed .bb-user>div:first-child{display:none!important}
+.bb-sidebar-collapsed .bb-logout-btn{display:inline-flex!important;justify-self:center!important;width:38px!important;min-width:38px!important;padding:0!important}
+.bb-sidebar-collapsed .bb-logout-text{display:none!important}
