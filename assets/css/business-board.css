@@ -19923,3 +19923,5 @@ body.business-board-blank-app .bb-sidebar .bb-user{
   #bb-content .bb-monthly-att-table th:nth-child(n+4),#bb-content .bb-monthly-att-table td:nth-child(n+4){min-width:0!important}
   #bb-content .bb-att-report-page:has(.bb-monthly-att-table) .bb-table-wrap{overflow-x:hidden!important}
 }
+
+#bb-content .bb-expense-tabs [data-expense-tab]{cursor:pointer;pointer-events:auto}
