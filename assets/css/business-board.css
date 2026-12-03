@@ -19551,7 +19551,7 @@ html body #bb-modal.open:has(.bb-dsb-done-modal) #bb-modal-content{
 #bb-content .bb-attendspace .bb-att-admin-table,
 #bb-content .bb-employee-attendspace .bb-employee-att-table{
   display:table!important;
-  width:max-content!important;
+  width:100%!important;
   min-width:920px!important;
   max-width:none!important;
   overflow:visible!important;
