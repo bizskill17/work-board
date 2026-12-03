@@ -5456,27 +5456,7 @@ JS
                 $att_me=$this->current_employee();
                 $attendance_events=[];
                 if($att_me){
-                    $attendance_employee_ids=[(int)$att_me->id];
-
-                    // Current Supervisor relationship: Supervisor may view and punch these employees.
-                    $supervised_ids=array_map('intval',$wpdb->get_col($wpdb->prepare(
-                        "SELECT id FROM {$this->tables['employees']}
-                         WHERE status<>'inactive'
-                           AND attendance_enabled=1
-                           AND attendance_supervisor_employee_id=%d",
-                        (int)$att_me->id
-                    )));
-
-                    // View Attendance is inverse: each employee stores the Users allowed to view that employee.
-                    $viewer_target_ids=[];
-                    $viewer_rows=$wpdb->get_results("SELECT id,attendance_viewer_employee_ids FROM {$this->tables['employees']} WHERE status<>'inactive' AND attendance_enabled=1");
-                    foreach($viewer_rows as $viewer_row){
-                        $viewer_ids=json_decode((string)($viewer_row->attendance_viewer_employee_ids??''),true);
-                        if(!is_array($viewer_ids)) $viewer_ids=[];
-                        if(in_array((int)$att_me->id,array_map('intval',$viewer_ids),true)) $viewer_target_ids[]=(int)$viewer_row->id;
-                    }
-
-                    $attendance_employee_ids=array_values(array_unique(array_filter(array_merge($attendance_employee_ids,$supervised_ids,$viewer_target_ids))));
+                    $attendance_employee_ids=$this->attendance_visible_ids_for((int)$att_me->id);
                     $placeholders=implode(',',array_fill(0,count($attendance_employee_ids),'%d'));
                     $from_date=$att_month_start;
                     $sql="SELECT * FROM {$this->tables['attendance_events']}
@@ -8135,16 +8115,55 @@ JS
         wp_send_json_success(['id'=>(int)$wpdb->insert_id,'minutes'=>$signed_minutes,'message'=>$labels[$type].' successfully']);
     }
 
+    private function attendance_visible_ids_for($employee_id){
+        global $wpdb;
+        $attendance_employee_ids=[(int)$employee_id];
+
+        // Current Supervisor relationship: Supervisor may view and punch these employees.
+        $supervised_ids=array_map('intval',$wpdb->get_col($wpdb->prepare(
+            "SELECT id FROM {$this->tables['employees']}
+             WHERE status<>'inactive'
+               AND attendance_enabled=1
+               AND attendance_supervisor_employee_id=%d",
+            (int)$employee_id
+        )));
+
+        // View Attendance is inverse: each employee stores the Users allowed to view that employee.
+        $viewer_target_ids=[];
+        $viewer_rows=$wpdb->get_results("SELECT id,attendance_viewer_employee_ids FROM {$this->tables['employees']} WHERE status<>'inactive' AND attendance_enabled=1");
+        foreach($viewer_rows as $viewer_row){
+            $viewer_ids=json_decode((string)($viewer_row->attendance_viewer_employee_ids??''),true);
+            if(!is_array($viewer_ids)) $viewer_ids=[];
+            if(in_array((int)$employee_id,array_map('intval',$viewer_ids),true)) $viewer_target_ids[]=(int)$viewer_row->id;
+        }
+
+        return array_values(array_unique(array_filter(array_merge($attendance_employee_ids,$supervised_ids,$viewer_target_ids))));
+    }
+
     public function ajax_get_attendance_month(){
-        $this->verify(); $this->require_manage(); global $wpdb;
+        $this->verify(); global $wpdb;
+        $privileged=$this->is_privileged_user();
+        $visible_ids=[];
+        if(!$privileged){
+            $me=$this->current_employee();
+            if(empty($_POST['attendspace']) || !$me || $me->status==='inactive') $this->require_manage();
+            $visible_ids=$this->attendance_visible_ids_for((int)$me->id);
+        }
         $month=sanitize_text_field($_POST['month']??'');
         if(!preg_match('/^\\d{4}-\\d{2}$/',$month)) $month=$this->attendance_ist_now('Y-m');
         try{$start=new DateTimeImmutable($month.'-01',$this->attendance_ist_timezone()); $end=$start->modify('last day of this month');}catch(Exception $e){ wp_send_json_error(['message'=>'Invalid month'],422); }
         $from=$start->format('Y-m-d'); $to=$end->format('Y-m-d');
-        $events=$wpdb->get_results($wpdb->prepare("SELECT * FROM {$this->tables['attendance_events']} WHERE attendance_date BETWEEN %s AND %s ORDER BY attendance_date,punched_at,id",$from,$to));
+        $employee_filter='';
+        $params=[$from,$to];
+        if(!$privileged){
+            $employee_filter=' AND employee_id IN ('.implode(',',array_fill(0,count($visible_ids),'%d')).')';
+            $params=array_merge($params,$visible_ids);
+        }
+        $events=$wpdb->get_results($wpdb->prepare("SELECT * FROM {$this->tables['attendance_events']} WHERE attendance_date BETWEEN %s AND %s {$employee_filter} ORDER BY attendance_date,punched_at,id",...$params));
         $this->attendance_add_ist_display($events);
         $holidays=$wpdb->get_results($wpdb->prepare("SELECT * FROM {$this->tables['attendance_holidays']} WHERE holiday_date BETWEEN %s AND %s ORDER BY holiday_date",$from,$to));
-        $claims=$wpdb->get_results($wpdb->prepare("SELECT * FROM {$this->tables['attendance_weekly_off_claims']} WHERE claim_date BETWEEN %s AND %s ORDER BY claim_date,id",$from,$to));
+        $claims=$wpdb->get_results($wpdb->prepare("SELECT * FROM {$this->tables['attendance_weekly_off_claims']} WHERE claim_date BETWEEN %s AND %s {$employee_filter} ORDER BY claim_date,id",...$params));
+        if(!$privileged) wp_send_json_success(['month'=>$month,'from'=>$from,'to'=>$to,'events'=>$events,'holidays'=>$holidays,'claims'=>$claims]);
         $leaves=$wpdb->get_results($wpdb->prepare("SELECT l.*,e.name employee_name,a.name approver_name FROM {$this->tables['attendance_leaves']} l LEFT JOIN {$this->tables['employees']} e ON e.id=l.employee_id LEFT JOIN {$this->tables['employees']} a ON a.id=l.approver_employee_id WHERE l.from_date<=%s AND l.to_date>=%s ORDER BY l.from_date,l.id",$to,$from));
         $adjustments=$wpdb->get_results($wpdb->prepare("SELECT a.*,e.name created_by_name FROM {$this->tables['attendance_payroll_adjustments']} a LEFT JOIN {$this->tables['employees']} e ON e.id=a.created_by_employee_id WHERE a.attendance_date BETWEEN %s AND %s ORDER BY a.attendance_date,a.id",$from,$to));
         wp_send_json_success(['month'=>$month,'from'=>$from,'to'=>$to,'events'=>$events,'holidays'=>$holidays,'claims'=>$claims,'leaves'=>$leaves,'adjustments'=>$adjustments,'attendanceNow'=>$this->attendance_ist_now('Y-m-d H:i:s')]);

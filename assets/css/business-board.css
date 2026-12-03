@@ -19519,3 +19519,18 @@ html body #bb-modal.open:has(.bb-dsb-done-modal) #bb-modal-content{
 .bb-dsb-done-modal .bb-dsb-notdone-table{
   width:100%;
 }
+
+/* Give the separate punch statuses and monthly balance room on small screens. */
+.bb-attendspace .bb-att-admin-table,
+.bb-attendspace .bb-employee-att-table,
+.bb-attendspace .bb-employee-att-table:not(.is-team-table){
+  min-width:880px!important;
+  table-layout:auto;
+}
+.bb-attendspace .bb-employee-att-table:not(.is-team-table) :is(th,td):nth-child(-n+6){
+  width:auto;
+}
+.bb-attendspace :is(.bb-att-admin-table,.bb-employee-att-table) :is(th,td):nth-last-child(-n+4){
+  white-space:nowrap;
+  text-align:center;
+}
