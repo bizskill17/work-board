@@ -19748,3 +19748,51 @@ html body #bb-modal.open:has(.bb-dsb-done-modal) #bb-modal-content{
     justify-self:stretch!important;
   }
 }
+
+
+/* ExpenseSpace mobile tabs and tables: keep every control in view. */
+@media(max-width:760px){
+  #bb-content .bb-expense-page .bb-panel-head{min-width:0;align-items:stretch}
+  #bb-content .bb-expense-tabs{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:7px!important;
+    width:100%!important;
+    min-width:0!important;
+    overflow:visible!important;
+    flex:1 1 100%!important;
+  }
+  #bb-content .bb-expense-tabs .bb-btn{
+    min-width:0!important;
+    width:100%!important;
+    padding:8px 6px!important;
+    white-space:normal!important;
+    text-align:center!important;
+    justify-content:center!important;
+    line-height:1.2!important;
+  }
+  #bb-content .bb-expense-tabs .bb-btn:first-child{grid-column:1/-1}
+  #bb-content .bb-expense-page .bb-table-wrap{
+    display:block!important;
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    overflow-x:auto!important;
+    overflow-y:hidden!important;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior-x:contain;
+    scrollbar-width:thin;
+    scrollbar-color:#94a3b8 #e2e8f0;
+  }
+  #bb-content .bb-expense-page .bb-table{
+    display:table!important;
+    width:max-content!important;
+    min-width:100%!important;
+    max-width:none!important;
+    overflow:visible!important;
+    table-layout:auto!important;
+  }
+  #bb-content .bb-expense-page .bb-table-wrap::-webkit-scrollbar{height:8px;display:block!important}
+  #bb-content .bb-expense-page .bb-table-wrap::-webkit-scrollbar-track{background:#e2e8f0;border-radius:8px}
+  #bb-content .bb-expense-page .bb-table-wrap::-webkit-scrollbar-thumb{background:#94a3b8;border-radius:8px}
+}
