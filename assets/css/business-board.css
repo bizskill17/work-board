@@ -19535,6 +19535,40 @@ html body #bb-modal.open:has(.bb-dsb-done-modal) #bb-modal-content{
   text-align:center;
 }
 
+/* Keep AttendSpace tables inside one predictable, touch-scrollable viewport. */
+#bb-content .bb-attendspace .bb-table-wrap.bb-att-admin-table-wrap,
+#bb-content .bb-employee-attendspace .bb-table-wrap.bb-employee-att-table-wrap{
+  display:block!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:contain;
+  touch-action:pan-x pan-y;
+}
+#bb-content .bb-attendspace .bb-att-admin-table,
+#bb-content .bb-employee-attendspace .bb-employee-att-table{
+  display:table!important;
+  width:max-content!important;
+  min-width:920px!important;
+  max-width:none!important;
+  overflow:visible!important;
+  table-layout:auto!important;
+}
+#bb-content .bb-attendspace .bb-att-admin-table th:first-child,
+#bb-content .bb-attendspace .bb-att-admin-table td:first-child,
+#bb-content .bb-employee-attendspace .bb-employee-att-table th:first-child,
+#bb-content .bb-employee-attendspace .bb-employee-att-table td:first-child{
+  position:sticky;
+  left:0;
+  z-index:2;
+  background:#fff;
+}
+#bb-content .bb-attendspace .bb-att-admin-table thead th:first-child,
+#bb-content .bb-employee-attendspace .bb-employee-att-table thead th:first-child{z-index:3;background:#f8fafc}
+
 /* ExpenseSpace */
 .bb-expense-page{display:grid;gap:16px}.bb-expense-tabs{display:flex;gap:8px;flex-wrap:wrap}.bb-expense-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}.bb-expense-cards>div{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px 18px;display:grid;gap:6px}.bb-expense-cards small{color:#64748b;font-weight:600}.bb-expense-cards strong{font-size:22px;color:#0f172a}.bb-expense-short{background:#fee2e2!important;color:#991b1b;font-weight:700}.bb-expense-page .bb-panel-head{align-items:center;gap:12px;flex-wrap:wrap}.bb-expense-page .bb-table td small{display:block;color:#64748b;margin-top:4px}
 @media(max-width:760px){.bb-expense-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.bb-expense-tabs{width:100%;overflow-x:auto;flex-wrap:nowrap}.bb-expense-tabs .bb-btn{white-space:nowrap}}
