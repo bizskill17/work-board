@@ -19796,3 +19796,34 @@ html body #bb-modal.open:has(.bb-dsb-done-modal) #bb-modal-content{
   #bb-content .bb-expense-page .bb-table-wrap::-webkit-scrollbar-track{background:#e2e8f0;border-radius:8px}
   #bb-content .bb-expense-page .bb-table-wrap::-webkit-scrollbar-thumb{background:#94a3b8;border-radius:8px}
 }
+
+
+/* Let the Time Sheet Action column move with every other column. */
+.bb-timesheet-list-card .bb-timesheet-table-modern th.bb-ts-action-head,
+.bb-timesheet-list-card .bb-timesheet-table-modern td.bb-ts-action-cell{
+  position:static!important;
+  right:auto!important;
+  z-index:auto!important;
+  box-shadow:none!important;
+}
+@media(max-width:1049px){
+  #bb-content .bb-timesheet-list-card .bb-table-wrap{
+    display:block!important;
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    overflow-x:auto!important;
+    overflow-y:hidden!important;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior-x:contain;
+    scrollbar-width:thin;
+    scrollbar-color:#94a3b8 #e2e8f0;
+  }
+  #bb-content .bb-timesheet-list-card .bb-timesheet-table-modern{
+    display:table!important;
+    overflow:visible!important;
+  }
+  #bb-content .bb-timesheet-list-card .bb-table-wrap::-webkit-scrollbar{height:8px;display:block!important}
+  #bb-content .bb-timesheet-list-card .bb-table-wrap::-webkit-scrollbar-track{background:#e2e8f0;border-radius:8px}
+  #bb-content .bb-timesheet-list-card .bb-table-wrap::-webkit-scrollbar-thumb{background:#94a3b8;border-radius:8px}
+}
