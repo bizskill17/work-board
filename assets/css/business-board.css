@@ -19905,3 +19905,10 @@ body.business-board-blank-app .bb-sidebar .bb-user{
   margin-top:auto!important;
   padding-bottom:max(10px,env(safe-area-inset-bottom))!important;
 }
+
+
+/* Expense form: hide native amount spinners and align the receipt picker. */
+#bb-expense-form input[type=number]{-moz-appearance:textfield;appearance:textfield}
+#bb-expense-form input[type=number]::-webkit-inner-spin-button,#bb-expense-form input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+#bb-expense-form .bb-expense-receipt{display:flex;align-items:center;min-height:50px;padding:7px 10px;line-height:1.4}
+#bb-expense-form .bb-expense-receipt::file-selector-button{height:34px;margin:0 10px 0 0;vertical-align:middle}
