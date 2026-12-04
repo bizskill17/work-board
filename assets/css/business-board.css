@@ -19976,3 +19976,39 @@ body.business-board-blank-app .bb-sidebar .bb-user{
 .bb-sidebar-collapsed .bb-user{align-items:center!important;min-height:58px!important;padding:9px 4px!important}
 .bb-sidebar-collapsed .bb-user>div:first-child{display:none!important}
 .bb-sidebar-collapsed .bb-user .bb-logout-btn{align-self:center!important;width:38px!important;min-width:38px!important;height:38px!important;padding:0!important}
+
+
+/* AttendSpace mobile: table handles horizontal scrolling; page handles vertical scrolling. */
+@media(max-width:760px){
+  #bb-content:has(.bb-attendspace),
+  #bb-content:has(.bb-employee-attendspace){
+    min-width:0!important;
+    max-width:100%!important;
+    padding-bottom:calc(80px + env(safe-area-inset-bottom, 0px))!important;
+  }
+  #bb-content .bb-attendspace,
+  #bb-content .bb-employee-attendspace,
+  #bb-content .bb-attendspace .bb-att-date-area,
+  #bb-content .bb-employee-attendspace .bb-att-date-area{
+    min-width:0!important;
+    max-width:100%!important;
+    flex-shrink:0!important;
+  }
+  #bb-content .bb-attendspace .bb-table-wrap.bb-att-admin-table-wrap,
+  #bb-content .bb-employee-attendspace .bb-table-wrap.bb-employee-att-table-wrap{
+    height:auto!important;
+    max-height:none!important;
+    overflow-x:scroll!important;
+    overflow-y:hidden!important;
+    overscroll-behavior-x:contain!important;
+    overscroll-behavior-y:auto!important;
+    touch-action:pan-x pan-y!important;
+    scrollbar-width:auto!important;
+    scrollbar-color:#94a3b8 #e2e8f0!important;
+  }
+  #bb-content .bb-attendspace .bb-att-admin-table-wrap::-webkit-scrollbar,
+  #bb-content .bb-employee-attendspace .bb-employee-att-table-wrap::-webkit-scrollbar{
+    height:10px!important;
+    display:block!important;
+  }
+}
