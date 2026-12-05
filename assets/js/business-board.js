@@ -15,6 +15,10 @@
     const label=match?match[3]+'/'+match[2]+'/'+match[1]:'DD/MM/YYYY';
     const svg='<svg xmlns="http://www.w3.org/2000/svg" width="100" height="20" viewBox="0 0 100 20"><text x="0" y="14" font-family="Arial,sans-serif" font-size="13" fill="'+(match?'#172033':'#64748b')+'">'+label+'</text></svg>';
     input.style.setProperty('background-image','url("data:image/svg+xml,'+encodeURIComponent(svg)+'")','important');
+    // Inline important longhands override holiday table background shorthands.
+    input.style.setProperty('background-repeat','no-repeat','important');
+    input.style.setProperty('background-position','10px center','important');
+    input.style.setProperty('background-size','100px 20px','important');
     input.classList.add('bb-dmy-date');
   }
   function scan(){document.querySelectorAll(selector).forEach(sync)}
