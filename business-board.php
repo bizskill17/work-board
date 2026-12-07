@@ -9,7 +9,7 @@
 if (!defined('ABSPATH')) exit;
 
 final class BizSkill_Business_Board {
-    const VERSION = '4.18.201';
+    const VERSION = '4.18.202';
     // Full dbDelta schema version. Small later columns use targeted ensure_* migrations.
     const DB_VERSION = '4.15.31';
     private static $instance = null;
@@ -556,6 +556,18 @@ final class BizSkill_Business_Board {
             $wpdb->query("ALTER TABLE {$table} ADD COLUMN sunday_reminder_enabled tinyint(1) NOT NULL DEFAULT 0 AFTER reminder_unit");
         if(!in_array('approved_by_employee_id',$cols,true))
             $wpdb->query("ALTER TABLE {$table} ADD COLUMN approved_by_employee_id bigint(20) unsigned DEFAULT NULL");
+        $schedule_columns=[
+            'recurring_weekdays'=>"varchar(32) NOT NULL DEFAULT ''",
+            'recurring_month_dates'=>"varchar(128) NOT NULL DEFAULT ''",
+            'recurring_months'=>"varchar(64) NOT NULL DEFAULT ''",
+            'recurring_quarter_months'=>"varchar(16) NOT NULL DEFAULT ''",
+            'last_day_of_month'=>"tinyint(1) NOT NULL DEFAULT 0",
+            'invalid_date_policy'=>"varchar(16) NOT NULL DEFAULT 'skip'",
+            'holiday_policy'=>"varchar(16) NOT NULL DEFAULT 'same'",
+        ];
+        foreach($schedule_columns as $column=>$definition){
+            if(!in_array($column,$cols,true)) $wpdb->query("ALTER TABLE {$table} ADD COLUMN {$column} {$definition}");
+        }
         $history=$this->tables['history'];
         $history_cols=$wpdb->get_col("DESC {$history}",0);
         if($history_cols && !in_array('approved_by_employee_id',$history_cols,true))
@@ -4621,22 +4633,25 @@ JS
         if(empty($tpl->start_date)) return null;
         $start=(string)$tpl->start_date;
         $created=!empty($tpl->created_at)?substr((string)$tpl->created_at,0,10):$start;
-        if(!$created || $created<=$start) return $start;
-        $date=$start; $previous=$start; $guard=0;
+        $date=$this->recurrence_date_matches($start,$tpl)?$start:$this->next_occurrence($start,$tpl);
+        if(!$date) return null;
+        if(!$created || $created<=$start) return $date;
+        $previous=null; $guard=0;
         while($date && $date<=$created && $guard<7000){
-            $previous=$date;
+            if($this->recurrence_date_matches($date,$tpl)) $previous=$date;
             $next=$this->next_occurrence($date,$tpl);
             if(!$next || $next<=$date) break;
             $date=$next; $guard++;
         }
-        return $previous ?: $start;
+        return $previous ?: $date;
     }
 
     private function scheduled_occurrence_set($tpl,$from,$to){
         $set=[]; if(!$from || !$to || $from>$to) return $set;
         $date=$from; $guard=0;
         while($date && $date<=$to && $guard<7000){
-            if(!$tpl->end_date || $date<=$tpl->end_date) $set[$date]=true;
+            $holiday_skip=($tpl->holiday_policy??'same')==='skip'&&$this->reminder_date_is_sunday_or_holiday($date);
+            if($this->recurrence_date_matches($date,$tpl)&&!$holiday_skip&&(!$tpl->end_date || $date<=$tpl->end_date)) $set[$date]=true;
             if($tpl->end_date && $date>=$tpl->end_date) break;
             $next=$this->next_occurrence($date,$tpl);
             if(!$next || $next<=$date) break;
@@ -4685,10 +4700,11 @@ JS
         foreach(array_keys($valid_dates) as $date){
             if(isset($have[(string)$date])) continue;
             if($this->is_exception($tpl->id,$date)) continue;
-            $due_ts=strtotime($date.' '.($tpl->due_time ?: '23:59:59'));
+            $scheduled_due_date=$this->recurrence_due_date($tpl,$date);
+            $due_ts=strtotime($scheduled_due_date.' '.($tpl->due_time ?: '23:59:59'));
             if($due_ts && $due_ts<$now){
                 $wpdb->insert($this->tables['history'],[
-                    'task_id'=>$tpl->id,'occurrence_date'=>$date,'due_date'=>$date,'due_time'=>$tpl->due_time,
+                    'task_id'=>$tpl->id,'occurrence_date'=>$date,'due_date'=>$scheduled_due_date,'due_time'=>$tpl->due_time,
                     'assignee_id'=>$tpl->assignee_id,'workspace_id'=>$tpl->workspace_id,'work_area_id'=>$tpl->work_area_id,
                     'status'=>'Overdue','result'=>'Missed','score_points'=>0,'updated_at'=>current_time('mysql')
                 ]);
@@ -4706,7 +4722,8 @@ JS
         $date=$tpl->start_date; $guard=0;
         while($date && $date<$from && $guard<5000){ $date=$this->next_occurrence($date,$tpl); $guard++; }
         while($date && $date<=$to && $guard<7000){
-            if((!$tpl->end_date || $date<=$tpl->end_date) && !$this->is_exception($tpl->id,$date)) $out[]=$date;
+            $holiday_skip=($tpl->holiday_policy??'same')==='skip'&&$this->reminder_date_is_sunday_or_holiday($date);
+            if($this->recurrence_date_matches($date,$tpl) && !$holiday_skip && (!$tpl->end_date || $date<=$tpl->end_date) && !$this->is_exception($tpl->id,$date)) $out[]=$date;
             if($tpl->end_date && $date>=$tpl->end_date) break;
             $date=$this->next_occurrence($date,$tpl); $guard++;
         }
@@ -4735,12 +4752,12 @@ JS
 
     private function next_recurring_due_date_preloaded($tpl,$current_date,$today,$exception_dates){
         if(!$current_date) return null;
-        if($current_date >= $today) return $current_date;
+        if($current_date >= $today) return $this->recurrence_due_date($tpl,$current_date);
         $next=$this->next_effective_occurrence_preloaded($current_date,$tpl,$exception_dates); $guard=0;
         while($next && $next<$today && $guard<2000){
             $next=$this->next_effective_occurrence_preloaded($next,$tpl,$exception_dates); $guard++;
         }
-        return $next ?: null;
+        return $next ? $this->recurrence_due_date($tpl,$next) : null;
     }
 
     private function history_as_task_preloaded($h,$tpl,$workspace_name,$work_area_name,$work_area_color,$assignee_name,$exception_dates,$today){
@@ -4766,7 +4783,7 @@ JS
         }
         while($date && $guard<9000){
             if($tpl->end_date && $date>$tpl->end_date) return null;
-            if(empty($exception_dates[$date])){
+            if($this->recurrence_date_matches($date,$tpl)&&!(($tpl->holiday_policy??'same')==='skip'&&$this->reminder_date_is_sunday_or_holiday($date))&&empty($exception_dates[$date])){
                 $status=$history_status[$date]??'';
                 if(!in_array($status,['Completed','Archived'],true)) return $date;
             }
@@ -4784,7 +4801,7 @@ JS
         $date=$this->recurrence_effective_start($tpl) ?: $tpl->start_date; $guard=0; $visible_overdue=null;
         while($date && $date<=$from && $guard<7000){
             if($tpl->end_date && $date>$tpl->end_date) return null;
-            if(!$this->is_exception($tpl->id,$date)){
+            if($this->recurrence_date_matches($date,$tpl)&&!(($tpl->holiday_policy??'same')==='skip'&&$this->reminder_date_is_sunday_or_holiday($date))&&!$this->is_exception($tpl->id,$date)){
                 $h=$wpdb->get_row($wpdb->prepare("SELECT status FROM {$this->tables['history']} WHERE task_id=%d AND occurrence_date=%s LIMIT 1",$tpl->id,$date));
                 if(!$h || $h->status!=='Completed'){
                     // A recurrence due today always takes precedence as the fresh current occurrence.
@@ -4800,7 +4817,7 @@ JS
         // Nothing actionable is being retained from the current cycle: expose the next future occurrence.
         while($date && $guard<9000){
             if($tpl->end_date && $date>$tpl->end_date) return null;
-            if(!$this->is_exception($tpl->id,$date)){
+            if($this->recurrence_date_matches($date,$tpl)&&!(($tpl->holiday_policy??'same')==='skip'&&$this->reminder_date_is_sunday_or_holiday($date))&&!$this->is_exception($tpl->id,$date)){
                 $h=$wpdb->get_row($wpdb->prepare("SELECT status FROM {$this->tables['history']} WHERE task_id=%d AND occurrence_date=%s LIMIT 1",$tpl->id,$date));
                 if(!$h || $h->status!=='Completed') return $date;
             }
@@ -4812,13 +4829,13 @@ JS
     private function next_recurring_due_date($tpl,$current_date,$today=''){
         if(!$current_date) return null;
         $today=$today ?: current_time('Y-m-d');
-        if($current_date >= $today) return $current_date;
+        if($current_date >= $today) return $this->recurrence_due_date($tpl,$current_date);
         $next=$this->next_effective_occurrence($current_date,$tpl); $guard=0;
         while($next && $next < $today && $guard < 2000){
             $next=$this->next_effective_occurrence($next,$tpl);
             $guard++;
         }
-        return $next ?: null;
+        return $next ? $this->recurrence_due_date($tpl,$next) : null;
     }
 
     private function recurring_occurrence_focus($tpl,$occurrence_date){
@@ -4842,7 +4859,7 @@ JS
 
     private function virtual_task($tpl,$date,$workspace_name='',$work_area_name='',$work_area_color='',$assignee_name=''){
         $o=clone $tpl;
-        $o->id='r_'.$tpl->id.'_'.$date; $o->is_template=0; $o->template_id=$tpl->id; $o->occurrence_date=$date; $o->due_date=$date;
+        $o->id='r_'.$tpl->id.'_'.$date; $o->is_template=0; $o->template_id=$tpl->id; $o->occurrence_date=$date; $o->due_date=$this->recurrence_due_date($tpl,$date);
         $o->status='Pending'; $o->stage_name=''; $o->completion_result=''; $o->completed_at=null;
         $o->next_due_date=($date && $date<current_time('Y-m-d')) ? $this->next_recurring_due_date($tpl,$date) : null;
         $o->is_focus=$this->recurring_occurrence_focus($tpl,$date);
@@ -4853,6 +4870,50 @@ JS
     private function next_occurrence($date,$tpl){
         try{$d=new DateTime($date);}catch(Exception $e){return null;}
         $freq=$tpl->frequency ?: 'Daily';
+        $weekdays=$this->recurrence_integer_list($tpl->recurring_weekdays??'',0,6);
+        $month_dates=$this->recurrence_integer_list($tpl->recurring_month_dates??'',1,31);
+        $months=$this->recurrence_integer_list($tpl->recurring_months??'',1,12);
+        $quarter_months=$this->recurrence_integer_list($tpl->recurring_quarter_months??'',1,3);
+        $invalid_policy=($tpl->invalid_date_policy??'skip')==='last_day'?'last_day':'skip';
+        $has_calendar_rule=(($freq==='Weekly'||$freq==='Fortnightly')&&$weekdays)||($freq==='Monthly'&&($month_dates||!empty($tpl->last_day_of_month)))||($freq==='Quarterly'&&($month_dates||$quarter_months||!empty($tpl->last_day_of_month)))||($freq==='Yearly'&&$months&&($month_dates||!empty($tpl->last_day_of_month)));
+        if($has_calendar_rule){
+            $anchor=new DateTime($tpl->start_date?:$date); $candidate=clone $d; $candidate->modify('+1 day');
+            for($guard=0;$guard<3700;$guard++,$candidate->modify('+1 day')){
+                if($tpl->end_date && $candidate->format('Y-m-d')>$tpl->end_date) return null;
+                $month=(int)$candidate->format('n'); $day=(int)$candidate->format('j'); $last=(int)$candidate->format('t'); $match=false;
+                if($freq==='Weekly'||$freq==='Fortnightly'){
+                    $weekdays=$weekdays?:[(int)$anchor->format('w')];
+                    $anchor_week=clone $anchor; $anchor_week->modify('monday this week');
+                    $candidate_week=clone $candidate; $candidate_week->modify('monday this week');
+                    $weeks=(int)floor(($candidate_week->getTimestamp()-$anchor_week->getTimestamp())/604800);
+                    $step=$freq==='Fortnightly'?2:1;
+                    $match=$weeks>=0 && $weeks%$step===0 && in_array((int)$candidate->format('w'),$weekdays,true);
+                }elseif($freq==='Monthly'||$freq==='Quarterly'){
+                    $months_since=((int)$candidate->format('Y')-(int)$anchor->format('Y'))*12+$month-(int)$anchor->format('n');
+                    $step=$freq==='Quarterly'?3:1;
+                    $valid_month=$months_since>=0 && $months_since%$step===0;
+                    if($freq==='Quarterly'&&$quarter_months){$quarter_offset=(($month-1)%3)+1;$valid_month=$valid_month&&in_array($quarter_offset,$quarter_months,true);}
+                    $date_match=in_array($day,$month_dates,true)||(!empty($tpl->last_day_of_month)&&$day===$last);
+                    if($invalid_policy==='last_day'&&$month_dates&&$day===$last&&max($month_dates)>$last) $date_match=true;
+                    $match=$valid_month&&$date_match;
+                }elseif($freq==='Yearly'){
+                    $year_diff=(int)$candidate->format('Y')-(int)$anchor->format('Y');
+                    $months=$months?:[(int)$anchor->format('n')];
+                    $date_match=in_array($day,$month_dates,true)||(!empty($tpl->last_day_of_month)&&$day===$last);
+                    if($invalid_policy==='last_day'&&$month_dates&&$day===$last&&max($month_dates)>$last) $date_match=true;
+                    $match=$year_diff>=0&&in_array($month,$months,true)&&$date_match;
+                }
+                if($match){
+                    $policy=sanitize_key($tpl->holiday_policy??'same');
+                    if($policy!=='same'&&$this->reminder_date_is_sunday_or_holiday($candidate->format('Y-m-d'))){
+                        if($policy==='skip') continue;
+                        // Previous/Next retain the occurrence's scheduled key. The task is due on the nearest working day.
+                    }
+                    return $candidate->format('Y-m-d');
+                }
+            }
+            return null;
+        }
         switch($freq){
             case 'Daily': $d->modify('+1 day'); break;
             case 'Weekly': $d->modify('+1 week'); break;
@@ -4867,6 +4928,28 @@ JS
             default: return null;
         }
         return $d->format('Y-m-d');
+    }
+
+    private function recurrence_integer_list($value,$min,$max){
+        if(is_array($value)) $values=$value; else $values=preg_split('/[^0-9]+/',(string)$value,-1,PREG_SPLIT_NO_EMPTY);
+        $out=[]; foreach($values as $item){$n=(int)$item;if($n>=$min&&$n<=$max&&!in_array($n,$out,true))$out[]=$n;} sort($out); return $out;
+    }
+
+    private function recurrence_date_matches($date,$tpl){
+        try{$d=new DateTime($date);$anchor=new DateTime($tpl->start_date?:$date);}catch(Exception $e){return false;}
+        $freq=$tpl->frequency??'Daily';$weekdays=$this->recurrence_integer_list($tpl->recurring_weekdays??'',0,6);
+        $days=$this->recurrence_integer_list($tpl->recurring_month_dates??'',1,31);$months=$this->recurrence_integer_list($tpl->recurring_months??'',1,12);
+        $quarter_months=$this->recurrence_integer_list($tpl->recurring_quarter_months??'',1,3);
+        $month=(int)$d->format('n');$day=(int)$d->format('j');$last=(int)$d->format('t');$invalid=($tpl->invalid_date_policy??'skip')==='last_day';
+        if(in_array($freq,['Weekly','Fortnightly'],true)&&$weekdays){$aw=clone $anchor;$aw->modify('monday this week');$dw=clone $d;$dw->modify('monday this week');$weeks=(int)floor(($dw->getTimestamp()-$aw->getTimestamp())/604800);$step=$freq==='Fortnightly'?2:1;return $weeks>=0&&$weeks%$step===0&&in_array((int)$d->format('w'),$weekdays,true);}
+        if(in_array($freq,['Monthly','Quarterly'],true)&&($days||!empty($tpl->last_day_of_month))){$months_since=((int)$d->format('Y')-(int)$anchor->format('Y'))*12+$month-(int)$anchor->format('n');$step=$freq==='Quarterly'?3:1;$month_ok=$months_since>=0&&$months_since%$step===0;if($freq==='Quarterly'&&$quarter_months)$month_ok=$month_ok&&in_array((($month-1)%3)+1,$quarter_months,true);$day_ok=in_array($day,$days,true)||(!empty($tpl->last_day_of_month)&&$day===$last)||($invalid&&$days&&$day===$last&&max($days)>$last);return $month_ok&&$day_ok;}
+        if($freq==='Yearly'&&($months||$days||!empty($tpl->last_day_of_month))){$months=$months?:[(int)$anchor->format('n')];$day_ok=in_array($day,$days,true)||(!empty($tpl->last_day_of_month)&&$day===$last)||($invalid&&$days&&$day===$last&&max($days)>$last);return (int)$d->format('Y')>=(int)$anchor->format('Y')&&in_array($month,$months,true)&&$day_ok;}
+        return true;
+    }
+
+    private function recurrence_due_date($tpl,$date){
+        $policy=sanitize_key($tpl->holiday_policy??'same');if(!in_array($policy,['previous','next'],true)||!$this->reminder_date_is_sunday_or_holiday($date))return $date;$direction=$policy==='previous'?-1:1;
+        for($move=0;$move<7;$move++){$d=new DateTime($date);$d->modify(($direction>0?'+':'').$direction.' day');$date=$d->format('Y-m-d');if(!$this->reminder_date_is_sunday_or_holiday($date))return $date;}return $date;
     }
 
     public function export_visible_tasks(){
@@ -5578,7 +5661,7 @@ JS
             // Operational/list views receive compact task rows. Full form/detail fields are
             // fetched only when a Task is opened.
             $pending_select="t.id,t.workspace_id,t.work_area_id,t.task_name,t.slug,t.status,t.stage_name,t.priority,t.labels,t.due_date,t.due_time,t.task_type,t.frequency,t.assignee_id,t.is_focus,t.is_pinned,t.sort_order,t.created_at,t.updated_at,t.completed_at,t.is_billable,t.billable_amount,t.billing_updated_at";
-            $all_select="t.id,t.workspace_id,t.work_area_id,t.task_name,t.slug,t.status,t.stage_name,t.priority,t.labels,t.due_date,t.due_time,t.task_type,t.frequency,t.interval_value,t.interval_unit,t.start_date,t.assignee_id,t.recurrence_status,t.completion_result,t.is_focus,t.is_pinned,t.sort_order,t.created_at,t.updated_at,t.completed_at";
+            $all_select="t.id,t.workspace_id,t.work_area_id,t.task_name,t.slug,t.status,t.stage_name,t.priority,t.labels,t.due_date,t.due_time,t.task_type,t.frequency,t.interval_value,t.interval_unit,t.recurring_weekdays,t.recurring_month_dates,t.recurring_months,t.recurring_quarter_months,t.last_day_of_month,t.invalid_date_policy,t.holiday_policy,t.start_date,t.assignee_id,t.recurrence_status,t.completion_result,t.is_focus,t.is_pinned,t.sort_order,t.created_at,t.updated_at,t.completed_at";
             $one_time_select=($task_scope==='pending')?$pending_select:(($core_only && $task_scope==='all')?$all_select:'t.*');
             $one_time=$wpdb->get_results("SELECT {$one_time_select},w.name workspace_name,a.name work_area_name,a.color work_area_color,e.name assignee_name
                 FROM {$this->tables['tasks']} t
@@ -5588,7 +5671,7 @@ JS
                 WHERE t.is_template=0 AND t.template_id IS NULL AND t.archived_at IS NULL AND (w.status IS NULL OR w.status NOT IN ('trash','archived')) AND (a.status IS NULL OR a.status NOT IN ('trash','archived')){$task_extra}
                 ORDER BY t.due_date,t.due_time,t.id DESC");
             $template_select=($core_only && $task_scope==='all')
-                ? "t.id,t.workspace_id,t.work_area_id,t.task_name,t.slug,t.status,t.stage_name,t.priority,t.labels,t.due_date,t.due_time,t.task_type,t.frequency,t.interval_value,t.interval_unit,t.start_date,t.assignee_id,t.recurrence_status,t.is_focus,t.is_pinned,t.sort_order,t.created_at,t.updated_at"
+                ? "t.id,t.workspace_id,t.work_area_id,t.task_name,t.slug,t.status,t.stage_name,t.priority,t.labels,t.due_date,t.due_time,t.task_type,t.frequency,t.interval_value,t.interval_unit,t.recurring_weekdays,t.recurring_month_dates,t.recurring_months,t.recurring_quarter_months,t.last_day_of_month,t.invalid_date_policy,t.holiday_policy,t.start_date,t.assignee_id,t.recurrence_status,t.is_focus,t.is_pinned,t.sort_order,t.created_at,t.updated_at"
                 : "t.*";
             $templates=$wpdb->get_results("SELECT {$template_select},w.name workspace_name,a.name work_area_name,a.color work_area_color,e.name assignee_name
                 FROM {$this->tables['tasks']} t
@@ -6129,7 +6212,7 @@ JS
         $wpdb->insert($this->tables['workspace_areas'],['workspace_id'=>$wid,'work_area_id'=>$aid,'sort_order'=>$area_sort]);
         foreach(($snap['tasks']??[]) as $td){
             $isr=!empty($td['is_template'])||($td['task_type']??'')==='Recurring'; $due=$copy_dates?sanitize_text_field($td['due_date']??''):null; $start=$copy_dates?sanitize_text_field($td['start_date']??''):current_time('Y-m-d');
-            $wpdb->insert($this->tables['tasks'],['task_name'=>sanitize_text_field($td['task_name']??''),'slug'=>$this->unique_task_slug($td['task_name']??'Task'),'workspace_id'=>$wid,'work_area_id'=>$aid,'assignee_id'=>$copy_assignees?absint($td['assignee_id']??0):null,'priority'=>sanitize_text_field($td['priority']??''),'status'=>$isr?'Template':'Pending','task_type'=>$isr?'Recurring':'One Time','is_template'=>$isr?1:0,'frequency'=>$isr?sanitize_text_field($td['frequency']??'Daily'):'None','interval_value'=>max(1,absint($td['interval_value']??1)),'interval_unit'=>sanitize_text_field($td['interval_unit']??'Days'),'start_date'=>$start,'end_date'=>$copy_dates?(sanitize_text_field($td['end_date']??'')?:null):null,'due_date'=>$due?:null,'occurrence_date'=>$due?:null,'description'=>sanitize_textarea_field($td['description']??''),'labels'=>sanitize_text_field($td['labels']??''),'overdue_policy'=>sanitize_key($td['overdue_policy']??'until_next'),'updated_at'=>current_time('mysql')]);
+            $wpdb->insert($this->tables['tasks'],['task_name'=>sanitize_text_field($td['task_name']??''),'slug'=>$this->unique_task_slug($td['task_name']??'Task'),'workspace_id'=>$wid,'work_area_id'=>$aid,'assignee_id'=>$copy_assignees?absint($td['assignee_id']??0):null,'priority'=>sanitize_text_field($td['priority']??''),'status'=>$isr?'Template':'Pending','task_type'=>$isr?'Recurring':'One Time','is_template'=>$isr?1:0,'frequency'=>$isr?sanitize_text_field($td['frequency']??'Daily'):'None','interval_value'=>max(1,absint($td['interval_value']??1)),'interval_unit'=>sanitize_text_field($td['interval_unit']??'Days'),'recurring_weekdays'=>sanitize_text_field($td['recurring_weekdays']??''),'recurring_month_dates'=>sanitize_text_field($td['recurring_month_dates']??''),'recurring_months'=>sanitize_text_field($td['recurring_months']??''),'recurring_quarter_months'=>sanitize_text_field($td['recurring_quarter_months']??''),'last_day_of_month'=>!empty($td['last_day_of_month'])?1:0,'invalid_date_policy'=>sanitize_key($td['invalid_date_policy']??'skip'),'holiday_policy'=>sanitize_key($td['holiday_policy']??'same'),'start_date'=>$start,'end_date'=>$copy_dates?(sanitize_text_field($td['end_date']??'')?:null):null,'due_date'=>$due?:null,'occurrence_date'=>$due?:null,'description'=>sanitize_textarea_field($td['description']??''),'labels'=>sanitize_text_field($td['labels']??''),'overdue_policy'=>sanitize_key($td['overdue_policy']??'until_next'),'updated_at'=>current_time('mysql')]);
             $task_id=(int)$wpdb->insert_id; foreach(array_values($td['checklist']??[]) as $i=>$text){$text=sanitize_text_field($text);if($text)$wpdb->insert($this->tables['checklists'],['task_id'=>$task_id,'item_text'=>$text,'sort_order'=>$i]);}
         }
         wp_send_json_success(['work_area_id'=>$aid,'workspace_id'=>$wid]);
@@ -8668,10 +8751,26 @@ JS
             'task_name'=>$task_name,'workspace_id'=>$workspace_id,'work_area_id'=>$work_area_id,'assignee_id'=>$assignee_id?:null,
             'priority'=>$this->normalize_priority($_POST['priority']??''),'task_type'=>$is_recurring?'Recurring':'One Time','is_template'=>$is_recurring?1:0,
             'frequency'=>$is_recurring?sanitize_text_field($_POST['frequency']??'Daily'):'None','interval_value'=>$is_recurring?max(1,absint($_POST['interval_value']??1)):1,'interval_unit'=>$is_recurring?sanitize_text_field($_POST['interval_unit']??'Days'):'Days',
+            'recurring_weekdays'=>$is_recurring?implode(',', $this->recurrence_integer_list($_POST['recurring_weekdays']??[],0,6)):'',
+            'recurring_month_dates'=>$is_recurring?implode(',', $this->recurrence_integer_list($_POST['recurring_month_dates']??[],1,31)):'',
+            'recurring_months'=>$is_recurring?implode(',', $this->recurrence_integer_list($_POST['recurring_months']??[],1,12)):'',
+            'recurring_quarter_months'=>$is_recurring?implode(',', $this->recurrence_integer_list($_POST['recurring_quarter_months']??[],1,3)):'',
+            'last_day_of_month'=>$is_recurring&&!empty($_POST['last_day_of_month'])?1:0,
+            'invalid_date_policy'=>($is_recurring&&sanitize_key($_POST['invalid_date_policy']??'skip')==='last_day')?'last_day':'skip',
+            'holiday_policy'=>$is_recurring&&in_array(sanitize_key($_POST['holiday_policy']??'same'),['skip','previous','next','same'],true)?sanitize_key($_POST['holiday_policy']):'same',
             'start_date'=>$is_recurring?(sanitize_text_field($_POST['start_date']??'')?:current_time('Y-m-d')):null,'end_date'=>$is_recurring?(sanitize_text_field($_POST['end_date']??'')?:null):null,
             'due_date'=>$is_recurring?null:(sanitize_text_field($_POST['due_date']??'')?:null),'due_time'=>sanitize_text_field($_POST['due_time']??'')?:null,
             'occurrence_date'=>$is_recurring?null:(sanitize_text_field($_POST['due_date']??'')?:null),'description'=>sanitize_textarea_field($_POST['description']??''),'labels'=>sanitize_text_field($_POST['labels']??''),'estimated_minutes'=>absint($_POST['estimated_minutes']??0),'is_billable'=>!empty($_POST['is_billable'])?1:0,'billable_amount'=>(!empty($_POST['is_billable']) && isset($_POST['billable_amount']) && $_POST['billable_amount']!=='')?max(0,(float)$_POST['billable_amount']):null,'notify_enabled'=>isset($_POST['notify_enabled'])?(!empty($_POST['notify_enabled'])?1:0):($existing_task?((int)($existing_task->notify_enabled??1)):1),'reminder_enabled'=>isset($_POST['reminder_enabled'])?(!empty($_POST['reminder_enabled'])?1:0):($existing_task?((int)($existing_task->reminder_enabled??0)):0),'reminder_value'=>isset($_POST['reminder_value'])?max(1,min(9999,absint($_POST['reminder_value']))):($existing_task?max(1,(int)($existing_task->reminder_value??1)):1),'reminder_unit'=>isset($_POST['reminder_unit'])?sanitize_text_field($_POST['reminder_unit']):($existing_task?sanitize_text_field($existing_task->reminder_unit??'Hours'):'Hours'),'sunday_reminder_enabled'=>isset($_POST['sunday_reminder_enabled'])?(!empty($_POST['sunday_reminder_enabled'])?1:0):($existing_task?((int)($existing_task->sunday_reminder_enabled??0)):0),'recurrence_status'=>$is_recurring?sanitize_key($_POST['recurrence_status']??'active'):'active','overdue_policy'=>$is_recurring?(sanitize_key($_POST['overdue_policy']??'until_next')==='keep'?'keep':'until_next'):'until_next','updated_at'=>current_time('mysql')
         ];
+        if($is_recurring){
+            $freq=$data['frequency'];
+            $legacy_schedule=$existing_task && (string)$existing_task->frequency===$freq && empty($existing_task->recurring_weekdays) && empty($existing_task->recurring_month_dates) && empty($existing_task->recurring_months) && empty($existing_task->recurring_quarter_months) && empty($existing_task->last_day_of_month);
+            if(!$legacy_schedule && in_array($freq,['Weekly','Fortnightly'],true)&&empty($data['recurring_weekdays'])) wp_send_json_error(['message'=>'Select at least one weekday for this recurring task'],422);
+            if(!$legacy_schedule && in_array($freq,['Monthly','Quarterly'],true)&&empty($data['recurring_month_dates'])&&!$data['last_day_of_month']) wp_send_json_error(['message'=>'Select at least one date or Last day of month'],422);
+            if(!$legacy_schedule && $freq==='Yearly'&&(empty($data['recurring_months'])||(empty($data['recurring_month_dates'])&&!$data['last_day_of_month']))) wp_send_json_error(['message'=>'Select at least one month and one date for yearly recurrence'],422);
+            if($freq==='Fortnightly') $data['interval_value']=2;
+            if($freq==='Quarterly') $data['interval_value']=3;
+        }
         if($data['frequency']!=='Daily'){
             if(!empty($existing_task->approved_by_employee_id)) $data['approved_by_employee_id']=null;
         }elseif(isset($_POST['approved_by_employee_id'])){
