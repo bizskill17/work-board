@@ -20015,3 +20015,6 @@ body.business-board-blank-app .bb-sidebar .bb-user{
 
 /* Recurring task schedule controls */
 .bb-recurrence-options{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0}.bb-recurrence-options>label{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--bb-border,#d9deea);border-radius:8px;padding:5px 8px;background:#fff;font-size:11px;cursor:pointer}.bb-recurrence-options input,.bb-recurrence-last-day input{accent-color:#635bdb}.bb-recurrence-dates{max-height:130px;overflow:auto}.bb-recurrence-dates>label{min-width:35px;justify-content:center}.bb-recurrence-last-day{display:flex;align-items:center;gap:6px;margin-top:8px}.bb-quick-recurring-config{border:1px solid var(--bb-border,#d9deea);border-radius:10px;padding:12px;margin:8px 0}.bb-quick-recurring-config[hidden]{display:none!important}
+
+/* v4.18.203 — keep task metadata and recurrence day markers on one line. */
+.bb-task.bb-task-todo .bb-inline-meta{flex-wrap:nowrap!important;white-space:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none!important;-webkit-overflow-scrolling:touch!important}.bb-task.bb-task-todo .bb-inline-meta::-webkit-scrollbar{display:none!important}.bb-task.bb-task-todo .bb-field-recur{flex:0 0 auto!important;white-space:nowrap!important}
