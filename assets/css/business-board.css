@@ -20026,3 +20026,13 @@ body.business-board-blank-app .bb-sidebar .bb-user{
 /* v4.18.206 — keep all recurring weekday markers from Monday to Sunday visible on one line in task cards. */
 .bb-task.bb-task-todo .bb-inline-meta .bb-field-recur{display:inline-flex!important;align-items:center!important;flex:0 0 auto!important;flex-shrink:0!important;width:max-content!important;min-width:max-content!important;max-width:none!important;white-space:nowrap!important;word-break:keep-all!important;overflow:visible!important;text-overflow:clip!important;}
 .bb-task.bb-task-todo .bb-inline-meta .bb-field-recur *{white-space:nowrap!important;word-break:keep-all!important;}
+
+
+/* v4.18.207 — fit priority, assignee, date and recurrence marker in one task-card metadata row. */
+.bb-task.bb-task-todo .bb-task-meta-shell{min-width:0!important;max-width:100%!important;}
+.bb-task.bb-task-todo .bb-inline-meta{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:2px!important;column-gap:2px!important;min-width:0!important;width:100%!important;overflow-x:auto!important;}
+.bb-task.bb-task-todo .bb-inline-meta>button{font-size:10px!important;line-height:1.15!important;padding:1px 2px!important;margin:0!important;gap:2px!important;}
+.bb-task.bb-task-todo .bb-inline-meta .bb-field-priority,.bb-task.bb-task-todo .bb-inline-meta .bb-field-recur{flex:0 0 auto!important;white-space:nowrap!important;}
+.bb-task.bb-task-todo .bb-inline-meta .bb-field-assignee{flex:0 1 auto!important;min-width:0!important;max-width:82px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;}
+.bb-task.bb-task-todo .bb-inline-meta .bb-field-date{flex:0 0 auto!important;white-space:nowrap!important;}
+.bb-task.bb-task-todo .bb-inline-meta .bb-field-label,.bb-task.bb-task-todo .bb-inline-meta .bb-inline-remark{flex:0 0 auto!important;}
