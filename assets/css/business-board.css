@@ -20021,3 +20021,8 @@ body.business-board-blank-app .bb-sidebar .bb-user{
 
 /* v4.18.204 — separate date and recurrence metadata chips. */
 .bb-task.bb-task-todo .bb-inline-meta{gap:6px!important;column-gap:6px!important}.bb-task.bb-task-todo .bb-inline-meta>button{flex:0 0 auto!important;position:relative!important;margin:0!important;padding-left:4px!important;padding-right:4px!important}.bb-task.bb-task-todo .bb-inline-meta>button:not(:first-child)::before{display:none!important}.bb-task.bb-task-todo .bb-inline-meta .bb-field-date{margin-right:2px!important}.bb-task.bb-task-todo .bb-inline-meta .bb-field-recur{min-width:22px!important;padding-left:5px!important;padding-right:5px!important}
+
+
+/* v4.18.206 — keep all recurring weekday markers from Monday to Sunday visible on one line in task cards. */
+.bb-task.bb-task-todo .bb-inline-meta .bb-field-recur{display:inline-flex!important;align-items:center!important;flex:0 0 auto!important;flex-shrink:0!important;width:max-content!important;min-width:max-content!important;max-width:none!important;white-space:nowrap!important;word-break:keep-all!important;overflow:visible!important;text-overflow:clip!important;}
+.bb-task.bb-task-todo .bb-inline-meta .bb-field-recur *{white-space:nowrap!important;word-break:keep-all!important;}
