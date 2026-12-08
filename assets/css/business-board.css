@@ -20036,3 +20036,7 @@ body.business-board-blank-app .bb-sidebar .bb-user{
 .bb-task.bb-task-todo .bb-inline-meta .bb-field-assignee{flex:0 1 auto!important;min-width:0!important;max-width:82px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;}
 .bb-task.bb-task-todo .bb-inline-meta .bb-field-date{flex:0 0 auto!important;white-space:nowrap!important;}
 .bb-task.bb-task-todo .bb-inline-meta .bb-field-label,.bb-task.bb-task-todo .bb-inline-meta .bb-inline-remark{flex:0 0 auto!important;}
+
+
+/* v4.18.208 — keep the workspace back-to-top button clear of the fixed board scrollbar. */
+.bb-workspace-active .bb-workspace-to-top{bottom:70px!important;}
