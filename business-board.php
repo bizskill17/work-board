@@ -2,14 +2,14 @@
 /**
  * Plugin Name: Workboard
  * Description: Industry-neutral operational task management with Workspaces, Work Areas, user-based sharing, recurring tasks, overdue tracking and scoreboards.
- * Version: 4.18.206
+ * Version: 4.18.209
  * Author: BizSkill
  * Text Domain: business-board
  */
 if (!defined('ABSPATH')) exit;
 
 final class BizSkill_Business_Board {
-    const VERSION = '4.18.208';
+    const VERSION = '4.18.209';
     // Full dbDelta schema version. Small later columns use targeted ensure_* migrations.
     const DB_VERSION = '4.15.31';
     private static $instance = null;
@@ -132,7 +132,7 @@ final class BizSkill_Business_Board {
         add_action('admin_post_bb_export_visible_tasks',[$this,'export_visible_tasks']);
         add_action('admin_post_bb_export_activity_updates',[$this,'export_activity_updates']);
         add_action('admin_post_bb_export_notespace_excel',[$this,'export_notespace_excel']);
-        add_action('admin_post_bb_export_math_area_pdf',[$this,'export_math_area_pdf']);
+        add_action('admin_post_bb_export_math_excel',[$this,'export_math_excel']);
         foreach([
             'refresh_nonce','get_state','get_admin_heavy_state','get_task_activity','get_task_detail','save_workspace','reorder_workspaces','archive_workspace','unarchive_workspace','delete_workspace','restore_workspace','permanent_delete_workspace','save_folder','delete_folder','assign_folder_workspaces','assign_folder_contents','save_notespace','delete_notespace','reorder_notespaces','toggle_notespace_pin','save_note_area','delete_note_area','reorder_note_areas','save_note_card','delete_note_card','reorder_note_cards','move_note_card_area','save_mathspace','delete_mathspace','save_math_area','delete_math_area','reorder_math_areas','save_math_entry','reorder_math_entries','duplicate_math_entry','move_math_entry_area','delete_math_entry','bulk_upload_math_entries','save_work_area','duplicate_work_area','archive_work_area','unarchive_work_area','delete_work_area','restore_work_area','permanent_delete_work_area',
             'save_employee','delete_employee','save_party','delete_party','save_department','delete_department','save_designation','delete_designation','save_label','delete_label','save_attendance_combo','delete_attendance_combo','save_attendance_holiday','delete_attendance_holiday','bulk_save_attendance_holidays','claim_weekly_off','review_weekly_off_claim','save_leave_request','review_leave_request','delete_leave_request','save_attendance_settings','test_attendance_whatsapp','get_attendance_whatsapp_test_status','save_attendance_payroll_adjustment','get_attendance_month','punch_attendance','add_attendance_event','update_attendance_event','delete_attendance_event','delete_attendance_day','save_task','update_task_billing','delete_task','delete_task_history','archive_task','unarchive_task','toggle_task','save_org_settings','save_retention','purge_history',
@@ -4962,132 +4962,51 @@ JS
         if(!is_user_logged_in())wp_die('Login required');check_admin_referer('bb_export_activity_updates');global $wpdb;$allowed=['task_in_progress','task_pending','task_stage_changed','task_completed','task_reopened','subtask_completed','subtask_reopened'];$ph=implode(',',array_fill(0,count($allowed),'%s'));$sql="SELECT l.created_at,w.name workspace_name,a.name work_area_name,t.task_name,l.action,l.details,COALESCE(NULLIF(e.name,''),(SELECT NULLIF(e2.name,'') FROM {$this->tables['employees']} e2 WHERE e2.wp_user_id=l.user_id ORDER BY e2.id ASC LIMIT 1),(SELECT NULLIF(e3.name,'') FROM {$this->tables['employees']} e3 WHERE u.user_email IS NOT NULL AND LOWER(e3.email)=LOWER(u.user_email) ORDER BY e3.id ASC LIMIT 1),CASE WHEN u.display_name<>u.user_email THEN NULLIF(u.display_name,'') ELSE NULL END,'System') updated_by FROM {$this->tables['activity']} l LEFT JOIN {$this->tables['workspaces']} w ON w.id=l.workspace_id LEFT JOIN {$this->tables['work_areas']} a ON a.id=l.work_area_id LEFT JOIN {$this->tables['tasks']} t ON t.id=l.task_id LEFT JOIN {$this->tables['employees']} e ON e.id=l.employee_id LEFT JOIN {$wpdb->users} u ON u.ID=l.user_id WHERE l.action IN ($ph) ORDER BY l.id DESC";$rows=$wpdb->get_results($wpdb->prepare($sql,...$allowed));header('Content-Type: application/vnd.ms-excel; charset=UTF-8');header('Content-Disposition: attachment; filename="business-board-task-updates-'.wp_date('Y-m-d',null,new DateTimeZone('Asia/Kolkata')).'.xls"');echo '<style>html,body,table,thead,tbody,tr,th,td{font-family:Arial,sans-serif !important;}</style><table border=1><tr><th>Date & Time</th><th>Workspace</th><th>Work Area</th><th>Task</th><th>Activity</th><th>Updated By</th></tr>';foreach($rows as $r){$detail=trim((string)$r->details);if($r->action==='subtask_completed'){$activity='Sub Task — '.($detail!==''?$detail:'Untitled').' — Completed';}elseif($r->action==='subtask_reopened'){$activity='Sub Task — '.($detail!==''?$detail:'Untitled').' — Reopened';}elseif($r->action==='task_completed'){$detail=preg_replace('/\s+(?:-|·|–|—)\s+/u',' — ',$detail);$activity='Task Completed'.($detail!==''?' — '.$detail:'');}elseif($r->action==='task_reopened'){$detail=preg_replace('/\s+(?:-|·|–|—)\s+/u',' — ',$detail);$activity='Task Reopened'.($detail!==''?' — '.$detail:'');}else{$activity='Status Updated'.($detail!==''?' — '.$detail:'');}$vals=[$this->activity_time_ist($r->created_at),$r->workspace_name,$r->work_area_name,$r->task_name,$activity,$r->updated_by];echo '<tr>'.implode('',array_map(fn($v)=>'<td>'.esc_html($v).'</td>',$vals)).'</tr>';}echo '</table>';exit;
     }
 
-    private function math_pdf_ascii($text){
-        $text=wp_strip_all_tags((string)$text);
-        $text=str_replace(["\r","\n","\t"],' ',$text);
-        $text=preg_replace('/\s+/u',' ',$text);
-        if(function_exists('iconv')){
-            $converted=@iconv('UTF-8','Windows-1252//TRANSLIT//IGNORE',$text);
-            if($converted!==false) $text=$converted;
-        }
-        return trim((string)$text);
-    }
-
-    private function math_pdf_escape($text){
-        return str_replace(['\\','(',')'],['\\\\','\\(','\\)'],$this->math_pdf_ascii($text));
-    }
-
-    private function math_pdf_wrap($text,$max_chars){
-        $text=$this->math_pdf_ascii($text);
-        if($text==='') return [''];
-        $words=preg_split('/\s+/',$text,-1,PREG_SPLIT_NO_EMPTY);
-        $lines=[];$line='';
-        foreach($words as $word){
-            while(strlen($word)>$max_chars){
-                if($line!==''){$lines[]=$line;$line='';}
-                $lines[]=substr($word,0,$max_chars);
-                $word=substr($word,$max_chars);
-            }
-            $candidate=$line===''?$word:$line.' '.$word;
-            if(strlen($candidate)>$max_chars && $line!==''){$lines[]=$line;$line=$word;}else{$line=$candidate;}
-        }
-        if($line!=='')$lines[]=$line;
-        return $lines?:[''];
-    }
-
-    private function math_pdf_hex_rgb($hex){
-        $hex=ltrim((string)$hex,'#');
-        if(strlen($hex)===3)$hex=$hex[0].$hex[0].$hex[1].$hex[1].$hex[2].$hex[2];
-        if(!preg_match('/^[0-9a-fA-F]{6}$/',$hex))$hex='0ea5e9';
-        return [hexdec(substr($hex,0,2))/255,hexdec(substr($hex,2,2))/255,hexdec(substr($hex,4,2))/255];
-    }
-
-    private function math_pdf_build($mathspace,$area,$entries){
-        $W=595.28;$H=841.89;$margin=36.0;$right=$W-$margin;
-        $show_date=(int)($area->show_date??0)===1;
-        $show_contact=(int)($area->show_contact_number??0)===1;
-        $total=0.0;foreach($entries as $e)$total+=(float)$e->amount;
-        $pages=[];$content='';$y=0;
-        $text=function($x,$y,$txt,$size=10,$bold=false)use(&$content){$f=$bold?'F2':'F1';$content.="BT /$f $size Tf 1 0 0 1 ".number_format($x,2,'.','')." ".number_format($y,2,'.','')." Tm (".$this->math_pdf_escape($txt).") Tj ET\n";};
-        $line=function($x1,$y1,$x2,$y2,$r=.86,$g=.89,$b=.93)use(&$content){$content.=number_format($r,3,'.',' ').' '.number_format($g,3,'.',' ').' '.number_format($b,3,'.',' ')." RG 0.6 w ".number_format($x1,2,'.','')." ".number_format($y1,2,'.','')." m ".number_format($x2,2,'.','')." ".number_format($y2,2,'.','')." l S\n";};
-        $fill=function($x,$y,$w,$h,$r,$g,$b)use(&$content){$content.=number_format($r,3,'.','').' '.number_format($g,3,'.','').' '.number_format($b,3,'.','')." rg ".number_format($x,2,'.','')." ".number_format($y,2,'.','')." ".number_format($w,2,'.','')." ".number_format($h,2,'.','')." re f\n";};
-        $page_header=function()use(&$content,&$y,$W,$H,$margin,$right,$mathspace,$area,$total,$text,$line,$fill,$show_date,$show_contact){
-            $content='';
-            $fill($margin,$H-92,$W-2*$margin,56,.96,.96,.96);
-            $fill($margin,$H-39,$W-2*$margin,1,0,0,0);
-            $text($margin+12,$H-60,$area->name,18,true);
-            $text($margin+12,$H-78,($mathspace->name?:'MathSpace').'  |  Total: '.number_format($total,2,'.',','),10,false);
-            $y=$H-120;
-            $text($margin,$y,'PARTICULAR',9,true);
-            $x=$margin+270;
-            if($show_date){$text($x,$y,'DATE',9,true);$x+=70;}
-            if($show_contact){$text($x,$y,'CONTACT NUMBER',9,true);$x+=105;}
-            $text($right-55,$y,'AMOUNT',9,true);
-            $y-=9;$line($margin,$y,$right,$y,0,0,0);$y-=18;
-        };
-        $finish_page=function()use(&$pages,&$content){$pages[]=$content;};
-        $page_header();
-        if(!$entries){$text($margin,$y,'No entries yet',10,false);$y-=20;}
-        foreach($entries as $e){
-            $part=$this->math_pdf_ascii($e->particular??'');
-            $lines=$this->math_pdf_wrap($part,46);
-            $row_h=max(30,15*count($lines)+8);
-            if($y-$row_h<55){$finish_page();$page_header();}
-            $start_y=$y;
-            foreach($lines as $i=>$ln)$text($margin,$start_y-14*$i,$ln,10,$i===0);
-            $x=$margin+270;
-            if($show_date){
-                $d='';if(!empty($e->entry_date)){ $ts=strtotime((string)$e->entry_date);if($ts)$d=date('d/m/Y',$ts); }
-                $text($x,$start_y,$d,9,false);$x+=70;
-            }
-            if($show_contact){$num=preg_replace('/\D+/','',(string)($e->number??''));$text($x,$start_y,$num,9,false);$x+=105;}
-            $amt=number_format((float)($e->amount??0),2,'.',',');
-            $text($right-3-strlen($amt)*5.2,$start_y,$amt,10,true);
-            $y-=$row_h;$line($margin,$y+8,$right,$y+8);$y-=5;
-        }
-        $finish_page();
-
-        $objects=[];
-        $objects[1]='<< /Type /Catalog /Pages 2 0 R >>';
-        $page_refs=[];$n=count($pages);
-        for($i=0;$i<$n;$i++)$page_refs[]=(6+$i*2).' 0 R';
-        $objects[2]='<< /Type /Pages /Count '.$n.' /Kids [ '.implode(' ',$page_refs).' ] >>';
-        $objects[3]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
-        $objects[4]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
-        foreach($pages as $i=>$stream){
-            $content_id=5+$i*2;$page_id=6+$i*2;
-            $objects[$content_id]='<< /Length '.strlen($stream)." >>\nstream\n".$stream."endstream";
-            $objects[$page_id]='<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '.number_format($W,2,'.','').' '.number_format($H,2,'.','').'] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '.$content_id.' 0 R >>';
-        }
-        ksort($objects);
-        $pdf="%PDF-1.4\n%\xE2\xE3\xCF\xD3\n";$offsets=[0];
-        foreach($objects as $id=>$obj){$offsets[$id]=strlen($pdf);$pdf.=$id." 0 obj\n".$obj."\nendobj\n";}
-        $xref=strlen($pdf);$max=max(array_keys($objects));
-        $pdf.="xref\n0 ".($max+1)."\n0000000000 65535 f \n";
-        for($i=1;$i<=$max;$i++)$pdf.=sprintf('%010d 00000 n ',(int)($offsets[$i]??0))."\n";
-        $pdf.="trailer\n<< /Size ".($max+1)." /Root 1 0 R >>\nstartxref\n".$xref."\n%%EOF";
-        return $pdf;
-    }
-
-    public function export_math_area_pdf(){
+    public function export_math_excel(){
         if(!is_user_logged_in()) wp_die('Login required','Workboard',['response'=>403]);
         check_admin_referer('bb_export_nonce','nonce');
         global $wpdb;
         $area_id=absint($_GET['math_area_id']??0);
-        if(!$area_id) wp_die('Math Area is required','Workboard',['response'=>400]);
-        $area=$wpdb->get_row($wpdb->prepare("SELECT * FROM {$this->tables['math_areas']} WHERE id=%d LIMIT 1",$area_id));
-        if(!$area) wp_die('Math Area not found','Workboard',['response'=>404]);
-        if(!$this->math_area_permission($area_id,'view')) wp_die('You do not have access to this Math Area','Workboard',['response'=>403]);
-        $mathspace=$wpdb->get_row($wpdb->prepare("SELECT id,name FROM {$this->tables['mathspaces']} WHERE id=%d AND status='active' LIMIT 1",$area->mathspace_id));
-        if(!$mathspace) wp_die('MathSpace not found','Workboard',['response'=>404]);
-        $entries=$wpdb->get_results($wpdb->prepare("SELECT * FROM {$this->tables['math_entries']} WHERE math_area_id=%d ORDER BY sort_order ASC,id ASC",$area_id));
-        $pdf=$this->math_pdf_build($mathspace,$area,$entries);
-        $safe=sanitize_file_name(($mathspace->name?:'mathspace').'-'.($area->name?:'math-area'));
+        $space_id=absint($_GET['mathspace_id']??0);
+        if($area_id){
+            $area=$wpdb->get_row($wpdb->prepare("SELECT * FROM {$this->tables['math_areas']} WHERE id=%d",$area_id));
+            if(!$area) wp_die('Math Area not found','Workboard',['response'=>404]);
+            $space_id=(int)$area->mathspace_id;
+        }
+        if(!$space_id) wp_die('MathSpace is required','Workboard',['response'=>400]);
+        $space=$wpdb->get_row($wpdb->prepare("SELECT id,name FROM {$this->tables['mathspaces']} WHERE id=%d AND status='active'",$space_id));
+        if(!$space) wp_die('MathSpace not found','Workboard',['response'=>404]);
+        $areas=$area_id?[$area]:$wpdb->get_results($wpdb->prepare("SELECT * FROM {$this->tables['math_areas']} WHERE mathspace_id=%d ORDER BY sort_order,id",$space_id));
+        $sheets=[];
+        foreach($areas as $area){
+            if(!$this->math_area_permission((int)$area->id,'view')) continue;
+            $date=(int)$area->show_date===1;
+            $contact=(int)$area->show_contact_number===1;
+            $head=['Particular'];
+            if($date) $head[]='Date';
+            if($contact) $head[]='Contact Number';
+            $head[]='Amount';
+            $rows=[[$space->name],[$area->name],$head]; $total=0.0;
+            $entries=$wpdb->get_results($wpdb->prepare("SELECT * FROM {$this->tables['math_entries']} WHERE math_area_id=%d ORDER BY sort_order,id",$area->id));
+            foreach($entries as $entry){
+                $row=[(string)$entry->particular];
+                if($date) $row[]=!empty($entry->entry_date)?date('d/m/Y',strtotime($entry->entry_date)):'';
+                if($contact) $row[]=(string)$entry->number;
+                $amount=(float)$entry->amount; $total+=$amount; $row[]=$amount;
+                $rows[]=$row;
+            }
+            $row=array_fill(0,count($head),''); $row[0]='Total'; $row[count($head)-1]=$total; $rows[]=$row;
+            $sheets[]=['name'=>$area->name,'rows'=>$rows];
+        }
+        if(!$sheets) wp_die('No accessible Math Areas to export','Workboard',['response'=>403]);
+        require_once __DIR__.'/includes/math-excel.php';
+        $xlsx=bb_math_excel_workbook($sheets);
+        $name=sanitize_file_name($space->name.($area_id?'-'.$areas[0]->name:''))?:'mathspace';
         nocache_headers();
-        header('Content-Type: application/pdf');
-        header('Content-Disposition: attachment; filename="'.$safe.'-'.date('Y-m-d').'.pdf"');
-        header('Content-Length: '.strlen($pdf));
-        echo $pdf;exit;
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header('Content-Disposition: attachment; filename="'.$name.'-'.wp_date('Y-m-d',null,new DateTimeZone('Asia/Kolkata')).'.xlsx"');
+        header('Content-Length: '.strlen($xlsx));
+        echo $xlsx; exit;
     }
 
     public function export_notespace_excel(){

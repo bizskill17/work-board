@@ -8273,9 +8273,9 @@ body.bb-note-sort-active{user-select:none!important}
 
 
 /* v4.13.46 - Math Area PDF icon only */
-.bb-math-area-head-actions button[data-download-math-pdf]{min-width:34px;padding:0;color:color-mix(in srgb,var(--math) 55%,#334155);}
-.bb-math-area-head-actions button[data-download-math-pdf] svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
-.bb-math-area-head-actions button[data-download-math-pdf]:hover{background:color-mix(in srgb,var(--math) 10%,#fff);border-color:color-mix(in srgb,var(--math) 30%,#dbe5f0);}
+.bb-math-area-head-actions button[data-download-math-excel]{min-width:34px;padding:0;color:color-mix(in srgb,var(--math) 55%,#334155);}
+.bb-math-area-head-actions button[data-download-math-excel] svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.bb-math-area-head-actions button[data-download-math-excel]:hover{background:color-mix(in srgb,var(--math) 10%,#fff);border-color:color-mix(in srgb,var(--math) 30%,#dbe5f0);}
 /* v4.13.48 Math Area drag/reorder */
 .bb-math-area-title-row{display:flex;align-items:flex-start;gap:8px;min-width:0;flex:1}
 .bb-math-area-title-row .bb-math-area-title{min-width:0;flex:1}
@@ -8402,7 +8402,7 @@ body.bb-math-entry-sort-active{user-select:none;cursor:grabbing!important;}
   flex-wrap:nowrap!important;
 }
 .bb-math-area-head-actions button,
-.bb-math-area-head-actions button[data-download-math-pdf]{
+.bb-math-area-head-actions button[data-download-math-excel]{
   min-width:26px!important;
   width:26px!important;
   height:26px!important;
@@ -8410,7 +8410,7 @@ body.bb-math-entry-sort-active{user-select:none;cursor:grabbing!important;}
   border-radius:7px!important;
   font-size:13px!important;
 }
-.bb-math-area-head-actions button[data-download-math-pdf] svg{
+.bb-math-area-head-actions button[data-download-math-excel] svg{
   width:13px!important;
   height:13px!important;
 }
@@ -20040,3 +20040,5 @@ body.business-board-blank-app .bb-sidebar .bb-user{
 
 /* v4.18.208 — keep the workspace back-to-top button clear of the fixed board scrollbar. */
 .bb-workspace-active .bb-workspace-to-top{bottom:70px!important;}
+
+.bb-math-download-excel{white-space:nowrap;}
