@@ -135,7 +135,7 @@ final class BizSkill_Business_Board {
         add_action('admin_post_bb_export_math_excel',[$this,'export_math_excel']);
         foreach([
             'refresh_nonce','get_state','get_admin_heavy_state','get_task_activity','get_task_detail','save_workspace','reorder_workspaces','archive_workspace','unarchive_workspace','delete_workspace','restore_workspace','permanent_delete_workspace','save_folder','delete_folder','assign_folder_workspaces','assign_folder_contents','save_notespace','delete_notespace','reorder_notespaces','toggle_notespace_pin','save_note_area','delete_note_area','reorder_note_areas','save_note_card','delete_note_card','reorder_note_cards','move_note_card_area','save_mathspace','delete_mathspace','save_math_area','delete_math_area','reorder_math_areas','save_math_entry','reorder_math_entries','duplicate_math_entry','move_math_entry_area','delete_math_entry','bulk_upload_math_entries','save_work_area','duplicate_work_area','archive_work_area','unarchive_work_area','delete_work_area','restore_work_area','permanent_delete_work_area',
-            'save_employee','delete_employee','save_party','delete_party','save_department','delete_department','save_designation','delete_designation','save_label','delete_label','save_attendance_combo','delete_attendance_combo','save_attendance_holiday','delete_attendance_holiday','bulk_save_attendance_holidays','claim_weekly_off','review_weekly_off_claim','save_leave_request','review_leave_request','delete_leave_request','save_attendance_settings','test_attendance_whatsapp','get_attendance_whatsapp_test_status','save_attendance_payroll_adjustment','get_attendance_month','punch_attendance','add_attendance_event','update_attendance_event','delete_attendance_event','delete_attendance_day','save_task','update_task_billing','delete_task','delete_task_history','archive_task','unarchive_task','toggle_task','save_org_settings','save_retention','purge_history',
+            'save_employee','delete_employee','save_party','delete_party','save_department','delete_department','save_designation','delete_designation','save_label','delete_label','save_attendance_combo','delete_attendance_combo','save_attendance_holiday','delete_attendance_holiday','bulk_save_attendance_holidays','claim_weekly_off','review_weekly_off_claim','save_leave_request','review_leave_request','delete_leave_request','save_attendance_settings','test_attendance_whatsapp','get_attendance_whatsapp_test_status','save_attendance_payroll_adjustment','get_attendance_month','get_cl_overrides','save_cl_override','punch_attendance','add_attendance_event','update_attendance_event','delete_attendance_event','delete_attendance_day','save_task','update_task_billing','delete_task','delete_task_history','archive_task','unarchive_task','toggle_task','save_org_settings','save_retention','purge_history',
             'save_workspace_template','update_workspace_template','delete_workspace_template','create_workspace_from_template','update_connected_template',
             'save_work_area_template','update_work_area_template','create_work_area_from_template','delete_work_area_template','bulk_archive_tasks','bulk_delete_tasks',
             'sync_workspace_from_template','detach_workspace_template','workspace_template_diff',
@@ -8157,6 +8157,27 @@ JS
         }
 
         return array_values(array_unique(array_filter(array_merge($attendance_employee_ids,$supervised_ids,$viewer_target_ids))));
+    }
+
+    public function ajax_get_cl_overrides(){
+        $this->verify(); $this->require_manage();
+        wp_send_json_success(['overrides'=>get_option('bb_cl_month_overrides',[])]);
+    }
+    public function ajax_save_cl_override(){
+        $this->verify();
+        if(!current_user_can('manage_options')) wp_send_json_error(['message'=>'Administrator access required'],403);
+        $id=absint($_POST['employee_id']??0);
+        $month=sanitize_text_field($_POST['month']??'');
+        $raw=(string)($_POST['remaining']??'');
+        $reason=trim(sanitize_text_field(wp_unslash($_POST['reason']??'')));
+        if(!$id || !$this->attendance_employee($id) || !preg_match('/^\\d{4}-(0[1-9]|1[0-2])$/',$month) || $month<'2026-10' || $month>$this->attendance_ist_now('Y-m') || !preg_match('/^\\d{1,4}$/',$raw) || $reason==='') wp_send_json_error(['message'=>'Enter a valid employee, month, whole CL balance and reason'],422);
+        $all=get_option('bb_cl_month_overrides',[]);
+        $old=$all[$id][$month]['remaining']??null;
+        $entry=['remaining'=>(int)$raw,'previous_override'=>$old,'reason'=>$reason,'updated_by'=>get_current_user_id(),'updated_at'=>current_time('mysql')];
+        $all[$id][$month]=$entry;
+        if(!update_option('bb_cl_month_overrides',$all,false) && get_option('bb_cl_month_overrides',[])!==$all) wp_send_json_error(['message'=>'Could not save CL balance'],500);
+        $this->log_activity('cl_balance_adjustment','Employee '.$id.' · '.$month.' · '.($old===null?'Calculated balance':$old).' → '.$raw.' · '.$reason);
+        wp_send_json_success(['overrides'=>$all]);
     }
 
     public function ajax_get_attendance_month(){
