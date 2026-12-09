@@ -2,14 +2,14 @@
 /**
  * Plugin Name: Workboard
  * Description: Industry-neutral operational task management with Workspaces, Work Areas, user-based sharing, recurring tasks, overdue tracking and scoreboards.
- * Version: 4.18.209
+ * Version: 4.18.210
  * Author: BizSkill
  * Text Domain: business-board
  */
 if (!defined('ABSPATH')) exit;
 
 final class BizSkill_Business_Board {
-    const VERSION = '4.18.209';
+    const VERSION = '4.18.210';
     // Full dbDelta schema version. Small later columns use targeted ensure_* migrations.
     const DB_VERSION = '4.15.31';
     private static $instance = null;
@@ -1963,6 +1963,10 @@ final class BizSkill_Business_Board {
 
     public function block_business_board_backend(){
         if(!is_user_logged_in() || current_user_can('manage_options') || wp_doing_ajax()) return;
+        // Frontend Excel downloads use admin-post.php; let the handler enforce
+        // its nonce and per-area view permissions before producing the workbook.
+        global $pagenow;
+        if($pagenow==='admin-post.php' && ($_REQUEST['action']??'')==='bb_export_math_excel') return;
         $u=wp_get_current_user();
         if($this->current_employee() || $this->current_party() || in_array('bb_employee',(array)$u->roles,true) || in_array('bb_party',(array)$u->roles,true)){ wp_safe_redirect($this->frontend_url()); exit; }
     }

@@ -1,0 +1,4 @@
+Workboard v4.18.210
+
+- Fix employee Math Excel downloads redirecting to Workspaces before the export handler runs.
+- Allow only the Math Excel admin-post endpoint through the backend redirect; retain login, nonce, and Math Area view permission checks.
