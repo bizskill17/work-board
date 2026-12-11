@@ -1,0 +1,4 @@
+Workboard v4.18.212
+
+- Keep priority, assignee, due date and recurrence on one compact metadata line.
+- Preserve full assignee and recurrence text with natural-width fields and horizontal overflow fallback.

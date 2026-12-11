@@ -20044,7 +20044,9 @@ body.business-board-blank-app .bb-sidebar .bb-user{
 .bb-math-download-excel{white-space:nowrap;}
 
 
-/* v4.18.211 — prevent task metadata clipping; wrap only when necessary. */
-.bb-task.bb-task-todo .bb-task-meta-shell .bb-inline-meta{flex-wrap:wrap!important;gap:3px 4px!important;overflow:visible!important;white-space:normal!important;}
-.bb-task.bb-task-todo .bb-task-meta-shell .bb-inline-meta>button{flex:0 0 auto!important;white-space:nowrap!important;}
-.bb-task.bb-task-todo .bb-task-meta-shell .bb-inline-meta .bb-field-assignee{flex:0 1 auto!important;width:auto!important;min-width:0!important;max-width:100%!important;overflow-wrap:anywhere!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;text-indent:0!important;}
+/* v4.18.212 — compact single-line metadata with natural-width names and recurrence. */
+.bb-task.bb-task-todo .bb-task-meta-shell .bb-inline-meta{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-start!important;gap:3px!important;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;scrollbar-width:none!important;}
+.bb-task.bb-task-todo .bb-task-meta-shell .bb-inline-meta>button{flex:0 0 auto!important;width:max-content!important;min-width:0!important;max-width:none!important;min-height:0!important;padding:1px!important;margin:0!important;white-space:nowrap!important;letter-spacing:0!important;font-size:10px!important;line-height:1.2!important;text-indent:0!important;}
+.bb-task.bb-task-todo .bb-task-meta-shell .bb-inline-meta .bb-field-assignee{flex:0 0 auto!important;width:max-content!important;min-width:max-content!important;max-width:none!important;overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important;}
+.bb-task.bb-task-todo .bb-task-meta-shell .bb-inline-meta .bb-field-recur{flex:0 0 auto!important;width:max-content!important;min-width:max-content!important;max-width:none!important;padding:1px!important;white-space:nowrap!important;}
+.bb-task.bb-task-todo .bb-task-meta-shell .bb-inline-meta .bb-field-date{margin:0!important;}
