@@ -1,0 +1,5 @@
+Workboard v4.18.215
+
+- Show Space Total above the MathSpace toolbar, aggregating entries from viewable Math Areas only.
+- Recalculate on MathSpace render using existing entry state and preserve individual area totals.
+- No database schema changes.

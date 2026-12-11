@@ -20062,3 +20062,7 @@ body.business-board-blank-app .bb-sidebar .bb-user{
 .bb-workarea-column .bb-task.bb-task-todo > .bb-todo-body{grid-column:3 / -1!important;grid-row:1!important;align-self:start!important;}
 .bb-workarea-column .bb-task.bb-task-todo.bb-no-task-drag > .bb-task-status-controls{grid-column:1!important;grid-row:1!important;}
 .bb-workarea-column .bb-task.bb-task-todo.bb-no-task-drag > .bb-todo-body{grid-column:2 / -1!important;grid-row:1!important;}
+
+/* v4.18.215 — MathSpace aggregate total above area toolbar. */
+.bb-mathspace-summary{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:0 0 10px;padding:10px 14px;border:1px solid #dbe5ec;border-radius:10px;background:#f3faf7;color:#166534;box-sizing:border-box;flex-wrap:wrap;}
+.bb-mathspace-summary span{font-size:12px;font-weight:650;}.bb-mathspace-summary strong{font-size:20px;font-weight:750;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
