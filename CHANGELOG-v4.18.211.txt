@@ -1,0 +1,5 @@
+Workboard v4.18.211
+
+- Prevent task-card assignee clipping by allowing metadata to wrap when needed.
+- Show three-letter weekdays and separate recurrence frequency from schedule details, e.g. W (Wed).
+- No recurrence schedule or database changes.

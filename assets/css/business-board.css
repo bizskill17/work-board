@@ -20042,3 +20042,9 @@ body.business-board-blank-app .bb-sidebar .bb-user{
 .bb-workspace-active .bb-workspace-to-top{bottom:70px!important;}
 
 .bb-math-download-excel{white-space:nowrap;}
+
+
+/* v4.18.211 — prevent task metadata clipping; wrap only when necessary. */
+.bb-task.bb-task-todo .bb-task-meta-shell .bb-inline-meta{flex-wrap:wrap!important;gap:3px 4px!important;overflow:visible!important;white-space:normal!important;}
+.bb-task.bb-task-todo .bb-task-meta-shell .bb-inline-meta>button{flex:0 0 auto!important;white-space:nowrap!important;}
+.bb-task.bb-task-todo .bb-task-meta-shell .bb-inline-meta .bb-field-assignee{flex:0 1 auto!important;width:auto!important;min-width:0!important;max-width:100%!important;overflow-wrap:anywhere!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;text-indent:0!important;}
