@@ -20050,3 +20050,8 @@ body.business-board-blank-app .bb-sidebar .bb-user{
 .bb-task.bb-task-todo .bb-task-meta-shell .bb-inline-meta .bb-field-assignee{flex:0 0 auto!important;width:max-content!important;min-width:max-content!important;max-width:none!important;overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important;}
 .bb-task.bb-task-todo .bb-task-meta-shell .bb-inline-meta .bb-field-recur{flex:0 0 auto!important;width:max-content!important;min-width:max-content!important;max-width:none!important;padding:1px!important;white-space:nowrap!important;}
 .bb-task.bb-task-todo .bb-task-meta-shell .bb-inline-meta .bb-field-date{margin:0!important;}
+
+/* v4.18.213 — reclaim the obsolete right-hand action column for task details. */
+.bb-workarea-column .bb-task.bb-task-todo > .bb-todo-body{grid-column:3 / -1!important;justify-self:stretch!important;width:100%!important;max-width:100%!important;}
+.bb-workarea-column .bb-task.bb-task-todo.bb-no-task-drag > .bb-todo-body{grid-column:2 / -1!important;}
+.bb-workarea-column .bb-task.bb-task-todo .bb-task-meta-shell .bb-inline-meta{box-sizing:border-box!important;padding:0!important;gap:3px!important;}

@@ -1,0 +1,4 @@
+Workboard v4.18.213
+
+- Extend the task body through the unused right grid column to give single-line recurrence metadata more space.
+- Preserve full-width assignee names and compact spacing for administrator and employee task cards.
