@@ -1,0 +1,5 @@
+Workboard v4.18.216
+
+- Restore desktop-style Holiday table on mobile with readable cell padding, normal table rows and headers.
+- Remove conflicting mobile card styles and restore calendar/table switch.
+- No attendance data or permission changes.

@@ -19946,19 +19946,6 @@ body.business-board-blank-app .bb-sidebar .bb-user{
 .bb-sidebar-collapsed .bb-logout-text{display:none!important}
 
 
-/* Holiday list: turn the dense mobile table into easy-to-scan rows. */
-@media(max-width:620px){
-  .bb-holiday-readonly .bb-table-wrap{padding:10px!important;overflow:visible!important;background:transparent!important}
-  .bb-holiday-readonly-table{display:block!important;width:100%!important;min-width:0!important;table-layout:auto!important;border:0!important;border-collapse:separate!important}
-  .bb-holiday-readonly-table thead{display:none!important}
-  .bb-holiday-readonly-table tbody{display:grid!important;gap:8px!important}
-  .bb-holiday-readonly-table tbody tr{display:grid!important;grid-template-columns:minmax(104px,34%) minmax(0,1fr)!important;align-items:stretch!important;overflow:hidden;background:#fff;border:1px solid #e1e7f0;border-radius:11px;box-shadow:0 2px 8px rgba(15,35,66,.05)}
-  .bb-holiday-readonly-table tbody td{display:flex!important;align-items:center;min-width:0;padding:11px 12px!important;border:0!important;font-size:12px!important;line-height:1.35!important;white-space:normal!important;overflow-wrap:anywhere}
-  .bb-holiday-readonly-table tbody td:first-child{background:#f3f5ff;color:#3847a8;font-weight:700;border-right:1px solid #e5e9f2!important}
-  .bb-holiday-readonly-table tbody td:nth-child(2){color:#17233b;font-weight:700}
-}
-
-
 /* Match sidebar footer to the approved stacked account / Log Off layout. */
 .bb-sidebar .bb-user{
   display:flex!important;
@@ -20066,3 +20053,24 @@ body.business-board-blank-app .bb-sidebar .bb-user{
 /* v4.18.215 — MathSpace aggregate total above area toolbar. */
 .bb-mathspace-summary{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:0 0 10px;padding:10px 14px;border:1px solid #dbe5ec;border-radius:10px;background:#f3faf7;color:#166534;box-sizing:border-box;flex-wrap:wrap;}
 .bb-mathspace-summary span{font-size:12px;font-weight:650;}.bb-mathspace-summary strong{font-size:20px;font-weight:750;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+
+/* v4.18.216 — match desktop Holiday table on mobile, including view switch. */
+@media(max-width:760px){
+ .bb-holiday-master .bb-holiday-master-toolbar{display:flex!important;align-items:center!important;justify-content:flex-start!important;min-height:48px!important;padding:8px 12px!important;gap:8px!important;}
+ .bb-holiday-master .bb-holiday-view-switch{display:inline-flex!important;width:auto!important;flex:0 0 auto!important;}
+ .bb-holiday-master.bb-holiday-table-view .bb-table-wrap{display:block!important;padding:0!important;overflow-x:auto!important;}
+ .bb-holiday-master.bb-holiday-table-view .bb-holiday-table{display:table!important;table-layout:fixed!important;width:100%!important;min-width:0!important;border-collapse:collapse!important;}
+ .bb-holiday-master.bb-holiday-table-view .bb-holiday-table thead{display:table-header-group!important;}
+ .bb-holiday-master.bb-holiday-table-view .bb-holiday-table tbody{display:table-row-group!important;}
+ .bb-holiday-master.bb-holiday-table-view .bb-holiday-table tr{display:table-row!important;height:auto!important;}
+ .bb-holiday-master.bb-holiday-table-view .bb-holiday-table th,
+ .bb-holiday-master.bb-holiday-table-view .bb-holiday-table td{display:table-cell!important;position:static!important;box-sizing:border-box!important;vertical-align:middle!important;height:auto!important;line-height:1.45!important;text-align:left!important;border:1px solid #d2d9e5!important;overflow:visible!important;}
+ .bb-holiday-master.bb-holiday-table-view .bb-holiday-table th{padding:12px 10px!important;font-size:10px!important;}
+ .bb-holiday-master.bb-holiday-table-view .bb-holiday-readonly-table td{padding:13px 10px!important;font-size:12px!important;color:#101828!important;background:#fff!important;white-space:normal!important;overflow-wrap:break-word!important;}
+ .bb-holiday-master.bb-holiday-table-view .bb-holiday-table th:first-child,
+ .bb-holiday-master.bb-holiday-table-view .bb-holiday-table td:first-child{width:39%!important;white-space:nowrap!important;}
+ .bb-holiday-master.bb-holiday-table-view .bb-holiday-table th:nth-child(2),
+ .bb-holiday-master.bb-holiday-table-view .bb-holiday-table td:nth-child(2){width:61%!important;}
+ .bb-holiday-master.bb-holiday-table-view .bb-holiday-readonly-table td:first-child{font-weight:400!important;}
+ .bb-holiday-master.bb-holiday-table-view .bb-holiday-readonly-table td:nth-child(2){font-weight:600!important;}
+}
