@@ -1,0 +1,3 @@
+Workboard v4.18.214
+
+- Explicitly place task drag handle, status controls and task body in the first grid row, restoring compact card alignment while retaining expanded metadata width.

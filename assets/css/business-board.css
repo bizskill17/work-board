@@ -20055,3 +20055,10 @@ body.business-board-blank-app .bb-sidebar .bb-user{
 .bb-workarea-column .bb-task.bb-task-todo > .bb-todo-body{grid-column:3 / -1!important;justify-self:stretch!important;width:100%!important;max-width:100%!important;}
 .bb-workarea-column .bb-task.bb-task-todo.bb-no-task-drag > .bb-todo-body{grid-column:2 / -1!important;}
 .bb-workarea-column .bb-task.bb-task-todo .bb-task-meta-shell .bb-inline-meta{box-sizing:border-box!important;padding:0!important;gap:3px!important;}
+
+/* v4.18.214 — explicit first-row placement prevents auto-placement from moving task body below controls. */
+.bb-workarea-column .bb-task.bb-task-todo > .bb-task-drag-handle{grid-column:1!important;grid-row:1!important;}
+.bb-workarea-column .bb-task.bb-task-todo > .bb-task-status-controls{grid-column:2!important;grid-row:1!important;}
+.bb-workarea-column .bb-task.bb-task-todo > .bb-todo-body{grid-column:3 / -1!important;grid-row:1!important;align-self:start!important;}
+.bb-workarea-column .bb-task.bb-task-todo.bb-no-task-drag > .bb-task-status-controls{grid-column:1!important;grid-row:1!important;}
+.bb-workarea-column .bb-task.bb-task-todo.bb-no-task-drag > .bb-todo-body{grid-column:2 / -1!important;grid-row:1!important;}
