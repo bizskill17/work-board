@@ -1,0 +1,3 @@
+Workboard v4.18.217
+
+- AttendSpace Cumulative: on Sundays, holidays and weekly offs, hours worked only add to Excess. They are never counted as Short.
