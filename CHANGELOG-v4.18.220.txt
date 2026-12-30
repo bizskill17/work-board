@@ -1,0 +1,3 @@
+Workboard v4.18.220
+
+- Monthly Sheet: the Absent number is clickable. It opens a popup with the absent dates (day and date) and an "Open in AttendSpace" button that shows that employee's absent days for the month.

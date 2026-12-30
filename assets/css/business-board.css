@@ -20074,3 +20074,9 @@ body.business-board-blank-app .bb-sidebar .bb-user{
  .bb-holiday-master.bb-holiday-table-view .bb-holiday-readonly-table td:first-child{font-weight:400!important;}
  .bb-holiday-master.bb-holiday-table-view .bb-holiday-readonly-table td:nth-child(2){font-weight:600!important;}
 }
+
+/* v4.18.220: Monthly Sheet absent dates */
+.bb-summary-number.bb-absent-link{background:none!important;border:0!important;padding:0!important;color:#b91c1c!important;font-weight:700;text-decoration:underline;cursor:pointer;font-size:inherit}
+.bb-absent-date-list{display:flex;flex-direction:column;margin:6px 0 4px}
+.bb-absent-date-row{display:flex;justify-content:space-between;align-items:center;padding:10px 2px;border-top:1px solid #e5e7eb;font-size:14px}
+.bb-absent-pill{background:#fee2e2;color:#991b1b;font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px}

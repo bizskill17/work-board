@@ -2,14 +2,14 @@
 /**
  * Plugin Name: Workboard
  * Description: Industry-neutral operational task management with Workspaces, Work Areas, user-based sharing, recurring tasks, overdue tracking and scoreboards.
- * Version: 4.18.219
+ * Version: 4.18.220
  * Author: BizSkill
  * Text Domain: business-board
  */
 if (!defined('ABSPATH')) exit;
 
 final class BizSkill_Business_Board {
-    const VERSION = '4.18.219';
+    const VERSION = '4.18.220';
     // Full dbDelta schema version. Small later columns use targeted ensure_* migrations.
     const DB_VERSION = '4.15.31';
     private static $instance = null;
@@ -10292,7 +10292,7 @@ JS
         $allowed=$this->allowed_workspace_ids();
         $out=[];
         if($from<=$to && $employee_id!==-1){
-            // v4.18.219: every repeating task (daily, weekly, monthly...) counts, but only on the day it is due.
+            // v4.18.220: every repeating task (daily, weekly, monthly...) counts, but only on the day it is due.
             $daily="t.is_template=1 AND t.task_type='Recurring'";
             $emp_sql=$employee_id?$wpdb->prepare(' AND h.assignee_id=%d',$employee_id):'';
             if(!$privileged && $approver_id) $emp_sql=$wpdb->prepare(" AND (h.assignee_id=%d OR t.approved_by_employee_id=%d)",$employee_id,$approver_id);
