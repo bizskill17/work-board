@@ -1,0 +1,3 @@
+Workboard v4.18.218
+
+- Daily Scoreboard: weekly, monthly and other repeating tasks now count in Daily Due, but only on the day they are due (e.g. a Wednesday task counts only on Wednesdays).

@@ -2,14 +2,14 @@
 /**
  * Plugin Name: Workboard
  * Description: Industry-neutral operational task management with Workspaces, Work Areas, user-based sharing, recurring tasks, overdue tracking and scoreboards.
- * Version: 4.18.217
+ * Version: 4.18.218
  * Author: BizSkill
  * Text Domain: business-board
  */
 if (!defined('ABSPATH')) exit;
 
 final class BizSkill_Business_Board {
-    const VERSION = '4.18.217';
+    const VERSION = '4.18.218';
     // Full dbDelta schema version. Small later columns use targeted ensure_* migrations.
     const DB_VERSION = '4.15.31';
     private static $instance = null;
@@ -10292,7 +10292,8 @@ JS
         $allowed=$this->allowed_workspace_ids();
         $out=[];
         if($from<=$to && $employee_id!==-1){
-            $daily="t.is_template=1 AND t.task_type='Recurring' AND COALESCE(NULLIF(t.frequency,''),'Daily')='Daily'";
+            // v4.18.218: every repeating task (daily, weekly, monthly...) counts, but only on the day it is due.
+            $daily="t.is_template=1 AND t.task_type='Recurring'";
             $emp_sql=$employee_id?$wpdb->prepare(' AND h.assignee_id=%d',$employee_id):'';
             if(!$privileged && $approver_id) $emp_sql=$wpdb->prepare(" AND (h.assignee_id=%d OR t.approved_by_employee_id=%d)",$employee_id,$approver_id);
             $rows=$wpdb->get_results($wpdb->prepare("SELECT h.id history_id,h.assignee_id,h.due_date,h.occurrence_date,h.workspace_id,h.status,h.due_time,h.result,h.completed_at,h.approved_by_employee_id occurrence_approver,h.approved_at,h.approved_by_wp_user_id,h.completed_by_employee_id,{$completion_user} completion_user_id,COALESCE(NULLIF(approver.name,''),approval_user.display_name) approved_name,assigned.name approver_name,t.approved_by_employee_id task_approver,e.name employee_name,t.id task_id,t.task_name,t.goal_target,t.goal_unit,w.name workspace_name,a.name work_area_name FROM {$this->tables['history']} h JOIN {$this->tables['tasks']} t ON t.id=h.task_id LEFT JOIN {$this->tables['employees']} e ON e.id=h.assignee_id LEFT JOIN {$this->tables['employees']} approver ON approver.id=h.approved_by_employee_id LEFT JOIN {$wpdb->users} approval_user ON approval_user.ID=h.approved_by_wp_user_id LEFT JOIN {$this->tables['employees']} assigned ON assigned.id=t.approved_by_employee_id LEFT JOIN {$this->tables['workspaces']} w ON w.id=h.workspace_id LEFT JOIN {$this->tables['work_areas']} a ON a.id=h.work_area_id WHERE {$daily} AND h.archived_at IS NULL AND h.assignee_id IS NOT NULL AND h.due_date BETWEEN %s AND %s AND (w.status IS NULL OR w.status NOT IN ('trash')) AND (a.status IS NULL OR a.status NOT IN ('trash')) AND t.archived_at IS NULL{$emp_sql}",$from,$to));
