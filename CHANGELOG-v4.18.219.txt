@@ -1,0 +1,7 @@
+Workboard v4.18.219
+
+- Monthly Sheet: WH and Actual WH now follow the same rules as Excess/Short WH, so Actual WH - WH = Excess (or Short):
+  * a day counts only after punch-out (today while still IN is left out)
+  * time before shift start is not counted
+  * differences of 10 minutes or less are ignored
+  * Sunday/holiday work adds to Actual WH only (no required hours)
