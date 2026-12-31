@@ -1,0 +1,5 @@
+Workboard v4.18.222
+
+- Time Sheet filters:
+  * Date From / Date To no longer jump or clear while you type the year; the filter applies once the full date is entered.
+  * Employee filter now also finds older entries saved without an employee link (matched by their login).

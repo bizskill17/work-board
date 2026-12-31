@@ -2,14 +2,14 @@
 /**
  * Plugin Name: Workboard
  * Description: Industry-neutral operational task management with Workspaces, Work Areas, user-based sharing, recurring tasks, overdue tracking and scoreboards.
- * Version: 4.18.221
+ * Version: 4.18.222
  * Author: BizSkill
  * Text Domain: business-board
  */
 if (!defined('ABSPATH')) exit;
 
 final class BizSkill_Business_Board {
-    const VERSION = '4.18.221';
+    const VERSION = '4.18.222';
     // Full dbDelta schema version. Small later columns use targeted ensure_* migrations.
     const DB_VERSION = '4.15.31';
     private static $instance = null;
@@ -10292,7 +10292,7 @@ JS
         $allowed=$this->allowed_workspace_ids();
         $out=[];
         if($from<=$to && $employee_id!==-1){
-            // v4.18.221: every repeating task (daily, weekly, monthly...) counts, but only on the day it is due.
+            // v4.18.222: every repeating task (daily, weekly, monthly...) counts, but only on the day it is due.
             $daily="t.is_template=1 AND t.task_type='Recurring'";
             $emp_sql=$employee_id?$wpdb->prepare(' AND h.assignee_id=%d',$employee_id):'';
             if(!$privileged && $approver_id) $emp_sql=$wpdb->prepare(" AND (h.assignee_id=%d OR t.approved_by_employee_id=%d)",$employee_id,$approver_id);
@@ -11206,7 +11206,7 @@ JS
             if($ce){ $where[]='(t.employee_id=%d OR (t.employee_id IS NULL AND t.user_id=%d))'; $args[]=(int)$ce->id; $args[]=$uid; }
             else { $where[]='t.user_id=%d'; $args[]=$uid; }
         }
-        $sql="SELECT t.*,e.name employee_name,u.display_name user_name FROM {$table} t LEFT JOIN {$employees} e ON e.id=t.employee_id LEFT JOIN {$wpdb->users} u ON u.ID=t.user_id WHERE ".implode(' AND ',$where)." ORDER BY t.activity_at DESC,t.id DESC LIMIT 2000";
+        $sql="SELECT t.*,COALESCE(NULLIF(t.employee_id,0),(SELECT e2.id FROM {$employees} e2 WHERE e2.wp_user_id=t.user_id AND t.user_id>0 ORDER BY e2.id LIMIT 1)) employee_id,COALESCE(e.name,(SELECT e3.name FROM {$employees} e3 WHERE e3.wp_user_id=t.user_id AND t.user_id>0 ORDER BY e3.id LIMIT 1)) employee_name,u.display_name user_name FROM {$table} t LEFT JOIN {$employees} e ON e.id=t.employee_id LEFT JOIN {$wpdb->users} u ON u.ID=t.user_id WHERE ".implode(' AND ',$where)." ORDER BY t.activity_at DESC,t.id DESC LIMIT 2000";
         if($args) $sql=$wpdb->prepare($sql,$args);
         $rows=$wpdb->get_results($sql);
         wp_send_json_success(['entries'=>array_map([$this,'timesheet_row_state'],$rows),'canViewAll'=>$priv?1:0,'currentEmployeeId'=>$ce?(int)$ce->id:0]);
